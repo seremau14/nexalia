@@ -1,5 +1,9 @@
 # Novità
 
+## 1.18.3
+- In home l'allerta meteo (a sinistra) e il riquadro del meteo (a destra) stanno sulla stessa riga, ognuno a metà larghezza. Sul telefono restano uno sotto l'altro. Se le allerte sono più di una, se ne vede una con il tasto "Altre allerte".
+- All'apertura della plancia non si vedono più per un attimo le vecchie schede in alto: la barra compare solo quando le impostazioni sono caricate. Se un file della plancia non si carica, la pagina si ricarica da sola.
+
 ## 1.18.2
 - La tessera "Aggiornamenti" (le app e i componenti di Home Assistant da aggiornare) non sta più nella home. Ora è un piccolo pulsante in alto a destra, vicino all'ingranaggio, con il numero degli aggiornamenti. Toccandolo vedi l'elenco. Se non c'è nulla da aggiornare, non compare.
 - L'avviso di una nuova versione di Nexalia torna com'era, in cima alla pagina.

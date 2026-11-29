@@ -375,6 +375,8 @@ disegnaSchede = function () {
   if (solo) $("#schede").innerHTML = `<button role="tab" class="ingranaggio ${S.scheda === "impostazioni" ? "on" : ""}" data-scheda="impostazioni" aria-label="Impostazioni" title="Impostazioni">${ico("impostazioni")}</button>`;
   else document.querySelectorAll("#schede button").forEach((b) => { const s = schedeAttive().find((x) => x.id === b.dataset.scheda); if (s && s.soloBarra) b.remove(); });
   disegnaBarraRapida();
+  // la barra in alto si mostra solo quando sono arrivate le impostazioni: niente lampo delle vecchie schede all'avvio
+  if (S.cfg) document.body.classList.add("nx-pronta");
 };
 // ------------------------------------------------------------------ le tue sezioni (diventano schede)
 function allineaMie() {
@@ -1634,11 +1636,11 @@ let meteoAperta = null, meteoTutte = false;
 function htmlAllerteMeteo() {
   const l = S.meteoAllerte || []; if (!l.length || (S.cfg.meteo_allerte || {}).attive === false) return "";
   const LIV = ["", "Allerta gialla", "Allerta arancione", "Allerta rossa"];
-  const tutte = meteoTutte || l.length <= 2, vis = tutte ? l : l.slice(0, 2);
+  const tutte = meteoTutte || l.length <= 1, vis = tutte ? l : l.slice(0, 1);
   return `<section class="meteo-allerte">${vis.map((a) => `<div class="m-allerta l${a.livello}" data-nx-meteo="${esc(a.id)}" role="${a.livello === 3 ? "alert" : "status"}">
     <span class="m-ic">${icoMeteo(a)}</span>
     <div class="m-testo"><small>${LIV[a.livello]} · ${esc(a.fonte === "Meteoalarm" ? "Meteoalarm ufficiale" : "dalle previsioni")}</small><b>${esc(a.titolo)}</b><span>${esc(a.fonte === "Meteoalarm" && a.da ? "Dal " + new Date(a.da).toLocaleString("it-IT", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + (a.a ? " al " + new Date(a.a).toLocaleString("it-IT", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "") : a.testo)}</span>
-    ${meteoAperta === a.id && a.fonte === "Meteoalarm" && a.testo ? `<p class="m-dett">${esc(a.testo)}<br><small>Avvisi di MeteoAlarm (EUMETNET). Per l'Italia non sostituiscono le allerte ufficiali della Protezione Civile.</small></p>` : ""}</div></div>`).join("")}${tutte ? "" : `<button class="btn pic m-altre" data-nx-meteo="*">Altre ${l.length - 2} allerte</button>`}</section>`;
+    ${meteoAperta === a.id && a.fonte === "Meteoalarm" && a.testo ? `<p class="m-dett">${esc(a.testo)}<br><small>Avvisi di MeteoAlarm (EUMETNET). Per l'Italia non sostituiscono le allerte ufficiali della Protezione Civile.</small></p>` : ""}</div></div>`).join("")}${tutte ? "" : `<button class="btn pic m-altre" data-nx-meteo="*">${l.length - 1 === 1 ? "Un'altra allerta" : "Altre " + (l.length - 1) + " allerte"}</button>`}</section>`;
 }
 const _disegnaMeteo = disegna;
 disegna = function () {
@@ -1647,6 +1649,9 @@ disegna = function () {
   const h = htmlAllerteMeteo(), v = $("#vista"); if (!h || !v) return;
   const primo = v.querySelector(".richieste, .pastiglie, .persone-home");
   if (primo) primo.insertAdjacentHTML("beforebegin", h); else v.insertAdjacentHTML("afterbegin", h);
+  // allerta a sinistra e meteo a destra, sulla stessa riga
+  const al = v.querySelector(".meteo-allerte"), it = v.querySelector("section.intest");
+  if (al && it) { const r = document.createElement("div"); r.className = "riga-meteo"; it.before(r); r.append(al, it); }
 };
 document.addEventListener("click", (ev) => { const t = ev.target.closest("[data-nx-meteo]"); if (!t) return; const k = t.dataset.nxMeteo; if (k === "*") meteoTutte = true; else meteoAperta = meteoAperta === k ? null : k; disegna(); });
 async function caricaAllerteMeteo() { try { const d = await api("api/meteo_allerte"); S.meteoAllerte = d.allerte; S.meteoalarm = d.meteoalarm; S.meteoFeed = d.feed; ridisegna(); } catch (e) {} }
