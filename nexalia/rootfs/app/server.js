@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.18.0";
+const VERSIONE = "1.18.1";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -618,7 +618,7 @@ function allerteDaMeteoalarm() {
   return out;
 }
 function allerteDaPrevisioni(prev, unitaVento) {
-  const s = config.meteo_allerte || {}, kmh = (v) => (v == null ? null : unitaVento === "m/s" ? v * 3.6 : unitaVento === "mph" ? v * 1.609 : unitaVento === "kn" ? v * 1.852 : v);
+  const s = { vento: [50, 70, 90], pioggia: [8, 20, 40], caldo: [35, 38, 41], gelo: [0, -5, -10], ...(config.meteo_allerte || {}) }, kmh = (v) => (v == null ? null : unitaVento === "m/s" ? v * 3.6 : unitaVento === "mph" ? v * 1.609 : unitaVento === "kn" ? v * 1.852 : v);
   const livello = (v, soglie, giu) => { if (v == null || !soglie) return 0; let l = 0; soglie.forEach((t, i) => { if (giu ? v <= t : v >= t) l = i + 1; }); return l; };
   const gruppi = {};
   const segna = (tipo, l, ora, val) => { if (!l) return; const g = gruppi[tipo] || (gruppi[tipo] = { livello: 0, da: ora, a: ora, max: val }); g.livello = Math.max(g.livello, l); g.a = ora; if (val != null) g.max = tipo === "gelo" ? Math.min(g.max, val) : Math.max(g.max, val); };
