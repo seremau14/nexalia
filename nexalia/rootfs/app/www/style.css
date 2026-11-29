@@ -805,3 +805,7 @@ body:not(.nx-pronta) #schede,body:not(.nx-pronta) #barraRapida{visibility:hidden
 .riga-meteo .intest{gap:10px}
 .riga-meteo .intest-chip{justify-content:flex-start}
 @media (max-width:760px){.riga-meteo{grid-template-columns:1fr}}
+/* meteo e allerta alti uguali */
+.riga-meteo>.meteo-allerte{justify-content:stretch}
+.riga-meteo .m-allerta{flex:1 1 auto;align-items:center;margin:0}
+.riga-meteo .m-altre{flex:none}

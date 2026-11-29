@@ -1,5 +1,8 @@
 # Novità
 
+## 1.18.5
+- In home il riquadro del meteo e quello dell'allerta hanno la stessa altezza.
+
 ## 1.18.4
 - In home il meteo sta a sinistra e l'allerta meteo a destra, sulla stessa riga.
 
