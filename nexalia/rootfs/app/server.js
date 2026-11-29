@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.18.5";
+const VERSIONE = "1.18.6";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -581,7 +581,10 @@ async function comandiRapidiVoce() {
 }
 // ------------------------------------------------------------------ allerte meteo
 // due fonti: Meteoalarm (integrazione ufficiale di Home Assistant, avvisi EUMETNET) e le previsioni orarie del meteo di Home Assistant
+// le ultime allerte restano salvate: alla riapertura della plancia (e dopo un riavvio) compaiono subito, senza attese
+const FILE_ALLERTE = path.join(DATI, "allerte_meteo.json");
 let allerteMeteo = [];
+try { allerteMeteo = JSON.parse(fs.readFileSync(FILE_ALLERTE, "utf8")).filter((a) => !a.a || new Date(a.a).getTime() + 3600000 > Date.now()); } catch (e) {}
 const LIVELLI_METEO = ["", "gialla", "arancione", "rossa"];
 const sensoriMeteoalarm = () => Object.values(ha.stati).filter((x) => x.entity_id.startsWith("binary_sensor.") && (x.attributes.awareness_level !== undefined || /meteoalarm/i.test(String(x.attributes.attribution || "")) || /meteoalarm/.test(x.entity_id)));
 const meteoEntita = () => { const m = (config.pastiglie || {}).meteo; if (m && ha.stati[m]) return m; const w = Object.keys(ha.stati).find((id) => id.startsWith("weather.")); return w || null; };
@@ -655,7 +658,7 @@ async function aggiornaAllerteMeteo() {
   const nuove = [...allerteDaMeteoalarm(), ...allerteDaPrevisioni(prev, unita)].sort((a, b) => b.livello - a.livello);
   const cambiate = JSON.stringify(nuove) !== JSON.stringify(allerteMeteo);
   allerteMeteo = nuove;
-  if (cambiate) { inviaSSE("meteo_allerte", allerteMeteo); pubblicaAllerteHA().catch(() => {}); }
+  if (cambiate) { inviaSSE("meteo_allerte", allerteMeteo); pubblicaAllerteHA().catch(() => {}); try { fs.writeFileSync(FILE_ALLERTE, JSON.stringify(allerteMeteo)); } catch (e) {} }
   controllaMeteoCasa();
 }
 // un sensore in Home Assistant, così Jarvis può rispondere a "ci sono allerte meteo?"
@@ -697,7 +700,7 @@ async function api(req, res, p) {
     return json(res, {
       versione: VERSIONE, collegato: ha.pronto, utente: utenteDi(req), configuratore: puoConfigurare(req),
       ha: { stati: Object.values(ha.stati), aree: ha.aree, dispositivi: ha.dispositivi, entita: ha.entita, config: ha.config, servizi: ha.servizi },
-      config: configPubblica(), diario, tunnel: tunnelStato, aggiornamento,
+      config: configPubblica(), diario, tunnel: tunnelStato, aggiornamento, meteo_allerte: allerteMeteo,
     });
   }
   if (p === "/api/eventi") {

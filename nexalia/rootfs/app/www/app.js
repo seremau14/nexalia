@@ -920,6 +920,7 @@ async function carica() {
     const d = await api("api/stato");
     S.stati = Object.fromEntries(d.ha.stati.map((s) => [s.entity_id, s]));
     S.aree = d.ha.aree; S.dispositivi = d.ha.dispositivi; S.entita = d.ha.entita; ACCESSORI = null; S.haConfig = d.ha.config; S.servizi = d.ha.servizi;
+    if (d.meteo_allerte) S.meteoAllerte = d.meteo_allerte;
     S.cfg = d.config; S.diario = d.diario; S.collegato = d.collegato; S.tunnel = d.tunnel; S.versione = d.versione; S.aggiornamento = d.aggiornamento; S.utente = d.utente; S.configuratore = d.configuratore;
     aggiornaStatoHa(); disegnaSchede(); disegna();
   } catch (e) {

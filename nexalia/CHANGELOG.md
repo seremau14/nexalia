@@ -1,5 +1,8 @@
 # Novità
 
+## 1.18.6
+- Quando apri o ricarichi la plancia, l'allerta meteo compare subito insieme al meteo, invece di apparire un attimo dopo. Le ultime allerte restano salvate anche dopo un riavvio.
+
 ## 1.18.5
 - In home il riquadro del meteo e quello dell'allerta hanno la stessa altezza.
 
