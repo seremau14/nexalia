@@ -1649,9 +1649,11 @@ disegna = function () {
   if (primo) primo.insertAdjacentHTML("beforebegin", h); else v.insertAdjacentHTML("afterbegin", h);
 };
 document.addEventListener("click", (ev) => { const t = ev.target.closest("[data-nx-meteo]"); if (!t) return; const k = t.dataset.nxMeteo; if (k === "*") meteoTutte = true; else meteoAperta = meteoAperta === k ? null : k; disegna(); });
-async function caricaAllerteMeteo() { try { const d = await api("api/meteo_allerte"); S.meteoAllerte = d.allerte; S.meteoalarm = d.meteoalarm; ridisegna(); } catch (e) {} }
+async function caricaAllerteMeteo() { try { const d = await api("api/meteo_allerte"); S.meteoAllerte = d.allerte; S.meteoalarm = d.meteoalarm; S.meteoFeed = d.feed; ridisegna(); } catch (e) {} }
 setTimeout(caricaAllerteMeteo, 1500); setInterval(caricaAllerteMeteo, 10 * 60000);
 // impostazioni
+const REGIONI_IT = ["Abruzzo", "Basilicata", "Calabria", "Campania", "Emilia e Romagna", "Friuli Venezia Giulia", "Lazio", "Liguria", "Lombardia", "Marche", "Molise", "Piemonte", "Puglia", "Sardegna", "Sicilia", "Toscana", "Trentino Alto Adige", "Umbria", "Valle d'Aosta", "Veneto"];
+document.addEventListener("change", async (ev) => { const t = ev.target.closest("select[data-nx-meteo-regione]"); if (!t) return; await salvaCfg({ meteo_allerte: { ...(S.cfg.meteo_allerte || {}), paese: "italy", regione: t.value } }); avviso(t.value ? "Meteoalarm: " + t.value : "Meteoalarm spento", "ok"); setTimeout(caricaAllerteMeteo, 4000); });
 const _pannelliMeteo = pannelli;
 pannelli = function () {
   const P = _pannelliMeteo();
@@ -1661,7 +1663,9 @@ pannelli = function () {
     const ma = S.meteoalarm || [];
     return `<div class="voce-imp"><div><b>Mostra le allerte meteo in home</b><small>Un avviso in cima alla home quando sono previsti vento forte, pioggia forte, temporali, neve, grandine, caldo o gelo nelle prossime 24 ore.</small></div><button class="tg ${m().attive !== false ? "on" : ""}" data-nx-meteo-on aria-label="Mostra le allerte meteo"></button></div>
     <div class="gruppo">Meteoalarm (avvisi ufficiali EUMETNET)</div>
-    ${ma.length ? `<p class="mut">Collegato: ${ma.map((id) => esc(nomeE(id))).join(", ")}. I suoi avvisi compaiono insieme a quelli delle previsioni.</p>` : `<p class="mut">Non trovato. Per aggiungerlo, scrivi in <code>configuration.yaml</code> di Home Assistant e riavvia:</p><pre class="codice">binary_sensor:\n  - platform: meteoalarm\n    country: "IT"\n    province: "Puglia"\n    language: "it-IT"</pre><p class="mut">Al posto di Puglia metti la tua regione.</p>`}
+    <label class="campo">La tua regione<span>Nexalia legge gli avvisi direttamente da Meteoalarm, senza configurare nulla in Home Assistant.</span><select data-nx-meteo-regione><option value="">Non usare Meteoalarm</option>${REGIONI_IT.map((r) => `<option ${m().regione === r ? "selected" : ""}>${r}</option>`).join("")}</select></label>
+    ${m().regione ? `<p class="mut">${S.meteoFeed && S.meteoFeed.ok ? `Collegato: ${S.meteoFeed.voci ? S.meteoFeed.voci + " avvisi attivi per " + esc(m().regione) : "nessun avviso attivo per " + esc(m().regione)}.` : S.meteoFeed && S.meteoFeed.errore ? "Meteoalarm non risponde (" + esc(S.meteoFeed.errore) + "). Riprovo tra poco." : "Collegamento a Meteoalarm…"}</p>` : ""}
+    ${ma.length ? `<p class="mut">Uso anche il sensore di Home Assistant: ${ma.map((id) => esc(nomeE(id))).join(", ")}.</p>` : ""}
     <p class="mut" style="font-size:13px">Per l'Italia gli avvisi Meteoalarm vengono dall'Aeronautica Militare e non sostituiscono le allerte ufficiali della Protezione Civile.</p>
     <div class="gruppo">Soglie per le previsioni</div>
     ${riga("vento", "Raffiche di vento", "km/h")}${riga("pioggia", "Pioggia", "mm/h")}${riga("caldo", "Caldo", "°")}${riga("gelo", "Gelo (sotto)", "°")}`;
@@ -1674,3 +1678,14 @@ document.addEventListener("change", async (ev) => {
   const [k, i] = t.dataset.nxSoglia.split("|"), m = { attive: true, vento: [50, 70, 90], pioggia: [8, 20, 40], caldo: [35, 38, 41], gelo: [0, -5, -10], ...(S.cfg.meteo_allerte || {}) };
   const v = [...m[k]]; v[+i] = Number(t.value); await salvaCfg({ meteo_allerte: { ...m, [k]: v } }); avviso("Soglia salvata", "ok"); setTimeout(caricaAllerteMeteo, 1500);
 });
+
+// ================================================================== Aggiornamento disponibile: piccolo, in alto a destra vicino all'ingranaggio
+const _disegnaAgg = disegna;
+disegna = function () {
+  _disegnaAgg();
+  const v = $("#vista"), g = v && v.querySelector(":scope > .agg"); if (g) g.remove();
+  const vecchio = document.querySelector("header .agg-mini"); if (vecchio) vecchio.remove();
+  if (!S.aggiornamento) return;
+  const b = `<button class="agg-mini" data-aggiorna="${esc(S.aggiornamento.link)}" title="Nexalia ${esc(S.aggiornamento.versione)} è disponibile (hai la ${esc(S.versione)}). Tocca per aggiornare.">${ico("su", "s")}<span>${esc(S.aggiornamento.versione)}</span></button>`;
+  const sch = $("#schede"); if (sch) sch.insertAdjacentHTML("afterbegin", b);
+};

@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.17.0";
+const VERSIONE = "1.18.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -38,7 +38,7 @@ const CONFIG_BASE = {
   nascoste: [],          // entità da non mostrare
   posizioni: {},         // casa 3D: {entity_id: {x, y}}  (percentuali nella stanza)
   pianta: {},            // casa 3D: {stanza_id: {x, y, w, h}} in celle
-  meteo_allerte: { attive: true, vento: [50, 70, 90], pioggia: [8, 20, 40], caldo: [35, 38, 41], gelo: [0, -5, -10] }, // soglie giallo/arancione/rosso (km/h, mm/h, °C)
+  meteo_allerte: { attive: true, paese: "italy", regione: "", vento: [50, 70, 90], pioggia: [8, 20, 40], caldo: [35, 38, 41], gelo: [0, -5, -10] }, // soglie giallo/arancione/rosso (km/h, mm/h, °C)
   muri: {},              // casa 3D: {stanza_id: {n/s/o/e: [[da, a]]}} tratti di parete, assente = parete intera
   arredi: {},            // casa 3D: {stanza_id: [{t, x, y, r}]} mobili 3D, x/y in celle dentro la stanza
   energia: { solare: "", rete: "", batteria: "", batteria_livello: "", casa: "", contatore_kw: 3, differibili: [] },
@@ -586,8 +586,29 @@ const LIVELLI_METEO = ["", "gialla", "arancione", "rossa"];
 const sensoriMeteoalarm = () => Object.values(ha.stati).filter((x) => x.entity_id.startsWith("binary_sensor.") && (x.attributes.awareness_level !== undefined || /meteoalarm/i.test(String(x.attributes.attribution || "")) || /meteoalarm/.test(x.entity_id)));
 const meteoEntita = () => { const m = (config.pastiglie || {}).meteo; if (m && ha.stati[m]) return m; const w = Object.keys(ha.stati).find((id) => id.startsWith("weather.")); return w || null; };
 const oraIt = (d) => { const x = new Date(d), oggi = new Date(), dom = new Date(Date.now() + 86400000); const g = x.toDateString() === oggi.toDateString() ? "oggi" : x.toDateString() === dom.toDateString() ? "domani" : x.toLocaleDateString("it-IT", { weekday: "long" }); return g + " alle " + x.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }); };
+// Meteoalarm letto direttamente dal servizio ufficiale (feeds.meteoalarm.org): l'integrazione di Home Assistant per l'Italia non funziona più
+let meteoalarmFeed = { t: 0, voci: [], errore: "" };
+async function leggiMeteoalarm() {
+  const c = config.meteo_allerte || {};
+  if (!c.regione) { meteoalarmFeed = { t: Date.now(), voci: [], errore: "" }; return; }
+  try {
+    const r = await fetch("https://feeds.meteoalarm.org/api/v1/warnings/feeds-" + encodeURIComponent(c.paese || "italy"), { headers: { "user-agent": "Nexalia/" + VERSIONE } });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json(), ora = Date.now(), reg = String(c.regione).toLowerCase(), voci = [];
+    for (const w of j.warnings || []) {
+      const al = w.alert || {}; if (al.msgType === "Cancel") continue;
+      const infos = al.info || [], i = infos.find((x) => /^it/i.test(x.language || "")) || infos[0]; if (!i) continue;
+      if (!infos.some((x) => (x.area || []).some((a) => String(a.areaDesc || "").toLowerCase() === reg))) continue;
+      const par = (k) => ((i.parameter || []).find((p) => p.valueName === k) || {}).value || "";
+      const n = parseInt(par("awareness_level"), 10); if (!(n >= 2)) continue;
+      if (i.expires && new Date(i.expires).getTime() < ora) continue;
+      voci.push({ id: "ma_" + (w.uuid || al.identifier), fonte: "Meteoalarm", livello: Math.min(3, n - 1), tipo: par("awareness_type").replace(/^\d+;\s*/, ""), titolo: String(i.headline || i.event || "Avviso meteo"), testo: String(i.description || "").split("(DISCLAIMER")[0].trim(), da: i.onset || i.effective || null, a: i.expires || null });
+    }
+    meteoalarmFeed = { t: ora, voci, errore: "" };
+  } catch (e) { meteoalarmFeed = { ...meteoalarmFeed, errore: String(e.message || e) }; }
+}
 function allerteDaMeteoalarm() {
-  const out = [];
+  const out = [...meteoalarmFeed.voci];
   for (const x of sensoriMeteoalarm()) {
     if (x.state !== "on") continue;
     const a = x.attributes, n = parseInt(String(a.awareness_level || "2"), 10), liv = Math.max(1, Math.min(3, (isNaN(n) ? 2 : n) - 1));
@@ -621,6 +642,7 @@ function allerteDaPrevisioni(prev, unitaVento) {
 async function aggiornaAllerteMeteo() {
   const cfg = config.meteo_allerte || {};
   if (cfg.attive === false) { allerteMeteo = []; inviaSSE("meteo_allerte", allerteMeteo); return; }
+  if (Date.now() - meteoalarmFeed.t > 25 * 60000 || meteoalarmFeed.regione !== cfg.regione) { await leggiMeteoalarm(); meteoalarmFeed.regione = cfg.regione; }
   let prev = [], unita = "km/h";
   const w = meteoEntita();
   if (w) {
@@ -751,7 +773,7 @@ async function api(req, res, p) {
     try { return json(res, { ok: true, ...(await scriviPrompt(agente, String(b.prompt || "").slice(0, 4000))) }); }
     catch (e) { return json(res, { ok: false, errore: e.message }, 500); }
   }
-  if (p === "/api/meteo_allerte" && req.method === "GET") return json(res, { ok: true, allerte: allerteMeteo, meteoalarm: sensoriMeteoalarm().map((x) => x.entity_id) });
+  if (p === "/api/meteo_allerte" && req.method === "GET") return json(res, { ok: true, allerte: allerteMeteo, meteoalarm: sensoriMeteoalarm().map((x) => x.entity_id), feed: { regione: (config.meteo_allerte || {}).regione || "", ok: !!meteoalarmFeed.t && !meteoalarmFeed.errore, errore: meteoalarmFeed.errore, voci: meteoalarmFeed.voci.length } });
   if (p === "/api/richieste" && req.method === "GET") return json(res, { ok: true, richieste: [...richieste.values()] });
   if (p === "/api/richieste" && req.method === "POST") {
     const b = await corpo(req), r = richieste.get(String(b.chiave || ""));
@@ -807,7 +829,7 @@ async function api(req, res, p) {
     if (!puoConfigurare(req) && Object.keys(b).some((k) => !["home", "nascoste"].includes(k))) return json(res, { ok: false, errore: "Solo l'amministratore della plancia può cambiare le impostazioni" }, 403);
     for (const k of CHIAVI_MODIFICABILI) if (k in b) config[k] = b[k];
     if ("assist" in b) comandiRapidiVoce().catch(() => {});
-    if ("meteo_allerte" in b) aggiornaAllerteMeteo().catch(() => {});
+    if ("meteo_allerte" in b) { meteoalarmFeed.t = 0; aggiornaAllerteMeteo().catch(() => {}); }
     if (!completa()) { config.posizioni = config.posizioni || {}; }
     salva();
     inviaSSE("config", configPubblica());

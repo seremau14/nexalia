@@ -783,3 +783,12 @@ body.chiaro .barra-rapida{background:rgba(255,255,255,.98);box-shadow:0 -8px 24p
 .pallino.l1{background:#FACC15}.pallino.l2{background:#F97316}.pallino.l3{background:#EF4444}
 pre.codice{background:#0d1218;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:13px;overflow:auto}
 .m-altre{align-self:flex-start}
+/* aggiornamento disponibile: piccolo vicino all'ingranaggio */
+.agg-mini{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;margin-right:6px;align-self:center;border-radius:999px;background:#13243A;border:1px solid #2D4E78;color:var(--blu);font-size:12px;font-weight:700;cursor:pointer;flex:none;animation:aggPulsa 2.4s ease-in-out infinite}
+.agg-mini .ic{width:14px;height:14px}
+@keyframes aggPulsa{0%,100%{box-shadow:0 0 0 0 rgba(90,176,255,.45)}50%{box-shadow:0 0 0 5px rgba(90,176,255,0)}}
+@media (prefers-reduced-motion:reduce){.agg-mini{animation:none}}
+@media (max-width:480px){.agg-mini span{display:none}.agg-mini{padding:0 8px}}
+#schede .agg-mini{display:inline-flex;align-items:center;gap:5px;width:auto;min-width:0;height:30px;min-height:0;padding:0 10px;margin:0 6px 0 auto;border-radius:999px;background:#13243A;border:1px solid #2D4E78;color:var(--blu);font-size:12px;font-weight:700;flex-direction:row}
+#schede .agg-mini + .ingranaggio{margin-left:0}
+@media (max-width:480px){#schede .agg-mini{padding:0 8px}}
