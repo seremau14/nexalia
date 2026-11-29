@@ -1541,3 +1541,79 @@ document.addEventListener("click", (ev) => {
     }
   }, 6000);
 }, true);
+
+// ================================================================== Stanze con illustrazione: un disegno per tipo di stanza
+const ILL_TIPI = [
+  ["cameretta", /cameretta|bambin|bimb|ragazz|figli|kids/],
+  ["bagno", /bagn|bath|wc|toilet|servizi/],
+  ["cucina", /cucin|kitchen|cottur/],
+  ["camera", /camer|letto|bed|ospit/],
+  ["soggiorno", /sogg|salott|living|salon|tavern|\bsala\b/],
+  ["studio", /studi|uffic|office/],
+  ["garage", /garage|box|autorimess/],
+  ["lavanderia", /lavand|laundry|ripost|lavator/],
+  ["giardino", /giardin|terrazz|balcon|cortile|orto|esterno|piscin|veranda/],
+  ["corridoio", /corridoi|ingress|entrata|hall|disimpegno|scal/],
+];
+const ILL_DA_ICONA = { letto: "camera", fornello: "cucina", bagno: "bagno", divano: "soggiorno", computer: "studio", auto: "garage", lavatrice: "lavanderia", albero: "giardino", pianta: "giardino", piscina: "giardino", porte: "corridoio", scale: "corridoio" };
+function tipoIll(s) {
+  const n = (s.nome || "").toLowerCase(), t = ILL_TIPI.find(([, re]) => re.test(n));
+  return t ? t[0] : ILL_DA_ICONA[s.icona] || "casa";
+}
+const ILL_PAV = { legno: `<rect y="76" width="160" height="24" fill="#3a2c22"/><path d="M0 84h160M0 92h160" stroke="#2f241c" stroke-width="1"/><path d="M30 76v8M90 76v8M60 84v8M130 84v8M20 92v8M100 92v8" stroke="#2f241c"/>`, piastrelle: `<rect y="76" width="160" height="24" fill="#2c3846"/><path d="M0 84h160M0 92h160M20 76v24M40 76v24M60 76v24M80 76v24M100 76v24M120 76v24M140 76v24" stroke="#253140" stroke-width="1"/>` };
+const illFin = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#3d5a7a"/><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" rx="2" fill="#7fb4e6" opacity=".55"/><path d="M${x + w / 2} ${y + 3}v${h - 6}M${x + 3} ${y + h / 2}h${w - 6}" stroke="#3d5a7a" stroke-width="2"/>`;
+const illLampada = (x, y, filo = 0) => `${filo !== null ? `<path d="M${x} ${filo}V${y}" stroke="#8a95a3" stroke-width="1.2"/>` : ""}<circle class="lum" cx="${x}" cy="${y + 4}" r="16" fill="url(#illGlow)"/><path d="M${x - 6} ${y}h12l3 8h-18z" fill="#ffd58a"/><rect x="${x - 1}" y="${y + 8}" width="2" height="8" fill="#8a7a66"/>`;
+const ILL = {
+  camera: () => `${ILL_PAV.legno}${illFin(98, 16, 34, 30)}<circle cx="122" cy="24" r="4" fill="#fff4c9" opacity=".8"/>
+    <rect x="22" y="44" width="70" height="12" rx="3" fill="#6b4f3a"/><rect x="22" y="56" width="70" height="20" rx="3" fill="#7a5a41"/><rect x="24" y="52" width="66" height="12" rx="4" fill="#eef1f5"/><rect x="40" y="56" width="50" height="16" rx="3" fill="#5AB0FF"/><rect x="27" y="47" width="18" height="8" rx="3" fill="#fff"/>
+    <rect x="98" y="62" width="18" height="14" rx="2" fill="#6b4f3a"/>${illLampada(107, 46, null)}`,
+  cameretta: () => `${ILL_PAV.legno}${illFin(18, 16, 30, 28)}<path d="M100 18l2 4 4 .5-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.5z" fill="#ffd58a"/><path d="M128 30l1.4 2.8 3 .4-2.2 2 .5 3-2.7-1.4-2.7 1.4.5-3-2.2-2 3-.4z" fill="#ffd58a" opacity=".8"/>
+    <rect x="62" y="50" width="56" height="10" rx="3" fill="#7a5a41"/><rect x="62" y="58" width="56" height="18" rx="3" fill="#7a5a41"/><rect x="64" y="54" width="52" height="10" rx="4" fill="#eef1f5"/><rect x="78" y="56" width="38" height="14" rx="3" fill="#4CC38A"/><rect x="66" y="51" width="14" height="7" rx="3" fill="#fff"/>
+    <ellipse cx="40" cy="86" rx="26" ry="6" fill="#c96b8a" opacity=".7"/><rect x="26" y="68" width="9" height="9" rx="1" fill="#e05a5a"/><rect x="36" y="68" width="9" height="9" rx="1" fill="#5AB0FF"/><rect x="31" y="59" width="9" height="9" rx="1" fill="#ffd58a"/>${illLampada(138, 50)}`,
+  bagno: () => `<rect width="160" height="76" fill="url(#illPiast)"/>${ILL_PAV.piastrelle}
+    <rect x="14" y="52" width="66" height="24" rx="8" fill="#e9eef3"/><rect x="18" y="54" width="58" height="6" rx="3" fill="#8fc7ef"/><path d="M22 24h10v4" stroke="#c9d3dd" stroke-width="2.5" fill="none"/><path d="M28 30l-4 14M31 30l0 14M34 30l4 14" stroke="#8fc7ef" stroke-width="1.2" opacity=".7"/>
+    <rect x="104" y="18" width="30" height="24" rx="12" fill="#9fc7e8" opacity=".75"/><rect x="100" y="54" width="38" height="22" rx="2" fill="#6b5a4a"/><rect x="98" y="50" width="42" height="6" rx="3" fill="#f2f5f8"/><path d="M119 50v-5h5" stroke="#c9d3dd" stroke-width="2" fill="none"/>
+    <rect x="142" y="62" width="12" height="14" rx="2" fill="#4CC38A" opacity=".8"/>${illLampada(64, 8)}`,
+  cucina: () => `${ILL_PAV.piastrelle}<rect x="10" y="14" width="140" height="18" rx="2" fill="#d5dbe1"/><path d="M45 14v18M80 14v18M115 14v18" stroke="#b9c2cb"/>
+    <rect x="58" y="32" width="34" height="8" fill="#9aa6b2"/><rect x="10" y="50" width="140" height="26" rx="2" fill="#c9cfd6"/><rect x="8" y="46" width="144" height="5" rx="1" fill="#3d4652"/><path d="M45 52v24M115 52v24" stroke="#b0b8c1"/>
+    <rect x="60" y="54" width="30" height="18" rx="2" fill="#1a1f26"/><rect x="64" y="58" width="22" height="10" rx="1" fill="#e08a4a" opacity=".5"/><ellipse cx="68" cy="45" rx="7" ry="1.5" fill="#1a1f26"/><ellipse cx="84" cy="45" rx="7" ry="1.5" fill="#1a1f26"/>
+    <rect x="62" y="36" width="12" height="9" rx="2" fill="#b0453a"/><path d="M68 34c-2-3 2-4 0-7" stroke="#cfd9e3" stroke-width="1.2" fill="none" opacity=".7"/><rect x="122" y="40" width="14" height="6" rx="2" fill="#9aa6b2"/>${illLampada(30, 36, 32)}`,
+  soggiorno: () => `${ILL_PAV.legno}<rect x="20" y="20" width="34" height="24" rx="2" fill="#c9a77a"/><rect x="23" y="23" width="28" height="18" fill="#3b4f7a"/><path d="M23 38l9-8 6 5 5-4 8 7z" fill="#4CC38A"/>
+    <rect x="12" y="54" width="70" height="20" rx="5" fill="#4b5d7a"/><rect x="12" y="48" width="70" height="12" rx="5" fill="#56698a"/><rect x="8" y="54" width="10" height="20" rx="4" fill="#4b5d7a"/><rect x="76" y="54" width="10" height="20" rx="4" fill="#4b5d7a"/><rect x="40" y="52" width="14" height="9" rx="3" fill="#ffd58a" opacity=".85"/>
+    <rect x="102" y="30" width="44" height="26" rx="2" fill="#14181e"/><rect x="104" y="32" width="40" height="22" rx="1" fill="#1f3550" class="tvs"/><rect x="100" y="64" width="48" height="12" rx="2" fill="#3d4652"/><rect x="122" y="56" width="4" height="8" fill="#3d4652"/>
+    <rect x="90" y="66" width="8" height="10" rx="2" fill="#8a6a50"/><circle cx="94" cy="60" r="7" fill="#3f8f5a"/>${illLampada(92, 16)}`,
+  studio: () => `${ILL_PAV.legno}<rect x="112" y="14" width="36" height="62" rx="2" fill="#7a5a41"/><path d="M112 32h36M112 50h36" stroke="#5e4532" stroke-width="2"/><rect x="116" y="20" width="5" height="12" fill="#c96b5a"/><rect x="122" y="22" width="4" height="10" fill="#5a8ac9"/><rect x="127" y="19" width="5" height="13" fill="#c9b25a"/><rect x="117" y="38" width="5" height="12" fill="#4CC38A"/><rect x="123" y="40" width="5" height="10" fill="#9a7ac9"/>
+    <rect x="14" y="50" width="78" height="5" rx="1" fill="#c9a77a"/><rect x="18" y="55" width="4" height="21" fill="#55606e"/><rect x="84" y="55" width="4" height="21" fill="#55606e"/>
+    <rect x="36" y="26" width="36" height="22" rx="2" fill="#14181e"/><rect x="38" y="28" width="32" height="18" rx="1" fill="#2a5a8a"/><path d="M42 34h16M42 38h22M42 42h12" stroke="#7fb4e6" stroke-width="1.5"/><rect x="52" y="48" width="4" height="3" fill="#3d4652"/>
+    <rect x="44" y="58" width="22" height="7" rx="3" fill="#3d4652"/><rect x="48" y="44" width="0" height="0"/>${illLampada(24, 32)}`,
+  garage: () => `<rect width="160" height="76" fill="#232c36"/><rect y="76" width="160" height="24" fill="#3a3f46"/><path d="M14 18h132v58H14z" fill="#2d3742"/><path d="M14 26h132M14 34h132M14 42h132" stroke="#3a4552" stroke-width="2"/>
+    <path d="M30 66l10-14h56l14 14z" fill="#5AB0FF"/><rect x="26" y="64" width="96" height="12" rx="4" fill="#4a8fd0"/><path d="M44 54h20v10H38zM68 54h22l10 10H68z" fill="#cfe6fa" opacity=".8"/>
+    <circle cx="46" cy="78" r="7" fill="#14181e"/><circle cx="104" cy="78" r="7" fill="#14181e"/><circle cx="46" cy="78" r="3" fill="#9aa6b2"/><circle cx="104" cy="78" r="3" fill="#9aa6b2"/><rect x="118" y="66" width="6" height="3" rx="1" fill="#ffd58a"/>${illLampada(140, 6)}`,
+  lavanderia: () => `<rect width="160" height="76" fill="url(#illPiast)"/>${ILL_PAV.piastrelle}<rect x="30" y="34" width="38" height="42" rx="3" fill="#eef3f8"/><rect x="30" y="34" width="38" height="8" rx="2" fill="#dfe5eb"/><circle cx="49" cy="58" r="12" fill="#9aa6b2"/><circle class="oblo" cx="49" cy="58" r="9" fill="#5AB0FF" opacity=".7"/><circle cx="62" cy="38" r="2" fill="#4CC38A"/>
+    <rect x="74" y="34" width="38" height="42" rx="3" fill="#eef3f8"/><rect x="74" y="34" width="38" height="8" rx="2" fill="#dfe5eb"/><circle cx="93" cy="58" r="12" fill="#9aa6b2"/><circle cx="93" cy="58" r="9" fill="#3d4652"/>
+    <path d="M122 60h24l-3 16h-18z" fill="#c9a77a"/><path d="M124 60c2-6 6-6 8 0M134 60c2-5 6-5 8 0" fill="#5AB0FF" opacity=".8"/><path d="M10 18h140" stroke="#8a95a3"/><path d="M30 18v10M40 18v8M110 18v10" stroke="#e05a5a" stroke-width="5"/>${illLampada(130, 6)}`,
+  corridoio: () => `${ILL_PAV.legno}<rect x="58" y="16" width="36" height="60" rx="2" fill="#6b4f3a"/><rect x="62" y="20" width="28" height="24" rx="1" fill="#5e4532"/><rect x="62" y="48" width="28" height="24" rx="1" fill="#5e4532"/><circle cx="87" cy="47" r="2" fill="#d9b26b"/>
+    <rect x="16" y="24" width="28" height="3" rx="1" fill="#8a6a50"/><path d="M20 27v6M30 27v6M40 27v6" stroke="#8a6a50" stroke-width="2"/><path d="M16 33h10l2 18H14z" fill="#3b4f7a"/><path d="M34 33h10l1 14H33z" fill="#b0453a"/>
+    <path d="M40 92h80l-8-14H48z" fill="#3b4f7a" opacity=".85"/><rect x="116" y="58" width="10" height="18" rx="2" fill="#8a6a50"/><path d="M118 58v-10M122 58v-14M124 58v-8" stroke="#c9a77a" stroke-width="1.5"/>${illLampada(134, 14)}`,
+  giardino: () => `<rect width="160" height="76" fill="url(#illCielo)"/><circle cx="130" cy="22" r="10" fill="#ffd58a"/><ellipse cx="40" cy="20" rx="16" ry="5" fill="#fff" opacity=".55"/><rect y="70" width="160" height="30" fill="#3f8f5a"/><path d="M0 70q40-8 80 0t80 0v6H0z" fill="#4CC38A"/>
+    <rect x="34" y="44" width="6" height="30" fill="#7a5a41"/><circle cx="37" cy="36" r="16" fill="#3f8f5a"/><circle cx="28" cy="42" r="10" fill="#4CC38A"/><circle cx="46" cy="40" r="10" fill="#4CC38A"/>
+    <path d="M84 72V54M96 72V54M108 72V54M120 72V54M132 72V54M144 72V54M80 60h70M80 66h70" stroke="#c9a77a" stroke-width="3"/><circle cx="70" cy="80" r="3" fill="#e05a5a"/><circle cx="76" cy="84" r="3" fill="#ffd58a"/><circle cx="64" cy="86" r="3" fill="#c96b8a"/>`,
+  casa: () => `${ILL_PAV.legno}${illFin(62, 16, 36, 30)}<rect x="22" y="54" width="34" height="22" rx="4" fill="#8a5d45"/><rect x="22" y="44" width="34" height="14" rx="5" fill="#7a4f3a"/><rect x="18" y="54" width="8" height="22" rx="3" fill="#7a4f3a"/><rect x="52" y="54" width="8" height="22" rx="3" fill="#7a4f3a"/>
+    <rect x="116" y="62" width="14" height="14" rx="2" fill="#8a6a50"/><circle cx="123" cy="52" r="12" fill="#3f8f5a"/><circle cx="116" cy="58" r="7" fill="#4CC38A"/>${illLampada(40, 10)}`,
+};
+const ILL_DEF = `<defs><radialGradient id="illGlow"><stop offset="0" stop-color="#ffd58a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient><linearGradient id="illMuro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22303f"/><stop offset="1" stop-color="#1a2531"/></linearGradient><pattern id="illPiast" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#263443"/><path d="M0 0h14v14" fill="none" stroke="#1f2b38"/></pattern><linearGradient id="illCielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a5a8a"/><stop offset="1" stop-color="#7fb4e6"/></linearGradient></defs>`;
+function illustrazione(s, accesa, adatta) {
+  const t = tipoIll(s);
+  return `<svg class="ill ${accesa ? "accesa" : ""}" viewBox="0 0 160 100" preserveAspectRatio="${adatta ? "xMidYMax meet" : "xMidYMid slice"}" aria-hidden="true">${ILL_DEF}<rect width="160" height="100" fill="url(#illMuro)"/>${(ILL[t] || ILL.casa)()}</svg>`;
+}
+const _vStanzeIll = vStanze;
+vStanze = function () {
+  let h = _vStanzeIll();
+  for (const s of stanze()) {
+    const acc = s.entita.some((id) => eLuce(id) && ACCESO.includes((st(id) || {}).state));
+    const rid = s.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    h = h.replace(new RegExp(`(data-stanza="${rid}">)<span class="st-ic">[\\s\\S]*?</span>`), `$1<span class="st-ill">${illustrazione(s, acc)}</span>`);
+    if (s.id === S.stanza) h = h.replace('<section class="card"><div class="tit"><div style="display:flex;align-items:center;gap:12px"><span class="st-ic grande">', `<section class="card"><div class="st-banner"><div class="st-banner-sf">${illustrazione(s, acc)}</div>${illustrazione(s, acc, true)}</div><div class="tit"><div style="display:flex;align-items:center;gap:12px"><span class="st-ic grande">`);
+  }
+  return h;
+};

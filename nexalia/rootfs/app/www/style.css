@@ -752,3 +752,14 @@ body.chiaro .barra-rapida{background:rgba(255,255,255,.98);box-shadow:0 -8px 24p
 @keyframes nxLampo{0%{box-shadow:0 0 0 2px var(--blu),0 0 24px rgba(90,176,255,.55)}100%{box-shadow:0 0 0 0 transparent,0 0 0 transparent}}
 @keyframes nxLampoPin{0%{box-shadow:0 0 0 3px #fff,0 0 22px rgba(255,255,255,.8)}100%{box-shadow:0 0 0 0 transparent}}
 @media (prefers-reduced-motion:reduce){.tess .ico svg,.tess .ico::after,.c3d-pin,.c3d-pin svg,.c3d-pin::after,#vista.entra,.tess.lampo,.anim-caldo .ico,.anim-freddo .ico{animation:none!important}}
+/* Stanze con illustrazione */
+.st-ill{flex:none;width:64px;height:42px;border-radius:9px;overflow:hidden;display:block;border:1px solid var(--line2)}
+.st-ill svg,.st-banner svg{display:block;width:100%;height:100%}
+.st-banner{position:relative;height:170px;margin:-4px -4px 14px;border-radius:14px;overflow:hidden;border:1px solid var(--line2)}
+.st-banner>svg{position:relative}
+.st-banner-sf{position:absolute;inset:-20px;filter:blur(14px) brightness(.7);opacity:.9}
+.st-banner-sf svg{width:100%;height:100%}
+@media (max-width:600px){.st-banner{height:120px}}
+.ill .lum{opacity:0;transition:opacity .4s}
+.ill.accesa .lum{opacity:1}
+.ill:not(.accesa){filter:saturate(.8) brightness(.85)}

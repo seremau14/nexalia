@@ -1,5 +1,10 @@
 # Novità
 
+## 1.16.0
+- Stanze con illustrazione: ogni stanza ha un disegno in base al tipo (camera, cameretta, bagno, cucina, soggiorno, studio, garage, lavanderia, corridoio o ingresso, giardino o terrazzo). Il disegno compare in piccolo nell'elenco e grande in cima alla stanza aperta.
+- Il tipo si riconosce dal nome della stanza o dalla sua icona.
+- Con una luce della stanza accesa, nel disegno si accende anche la lampada.
+
 ## 1.15.1
 - Interruttori più chiari. Se tocchi un dispositivo che Home Assistant vede scollegato, la plancia lo dice invece di sembrare acceso. Se un comando non riceve risposta entro 6 secondi, l'interruttore torna com'era e compare un avviso.
 
