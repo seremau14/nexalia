@@ -809,3 +809,5 @@ body:not(.nx-pronta) #schede,body:not(.nx-pronta) #barraRapida{visibility:hidden
 .riga-meteo>.meteo-allerte{justify-content:stretch}
 .riga-meteo .m-allerta{flex:1 1 auto;align-items:center;margin:0}
 .riga-meteo .m-altre{flex:none}
+.m-allerta .m-piu{align-self:center;flex:none;min-width:44px;height:36px;padding:0 10px;border-radius:999px;border:1px solid currentColor;background:rgba(0,0,0,.2);color:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.m-allerta.l1 .m-piu{color:#FACC15}.m-allerta.l2 .m-piu{color:#F97316}.m-allerta.l3 .m-piu{color:#EF4444}

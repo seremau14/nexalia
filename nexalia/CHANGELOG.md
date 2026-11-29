@@ -1,5 +1,8 @@
 # Novità
 
+## 1.18.7
+- Con più allerte meteo, il numero delle altre (per esempio "+3") sta dentro il riquadro dell'allerta invece che sotto: meteo e allerta restano alti uguali. Toccalo per vederle tutte.
+
 ## 1.18.6
 - Quando apri o ricarichi la plancia, l'allerta meteo compare subito insieme al meteo, invece di apparire un attimo dopo. Le ultime allerte restano salvate anche dopo un riavvio.
 
