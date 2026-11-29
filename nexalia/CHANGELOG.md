@@ -1,5 +1,8 @@
 # Novità
 
+## 1.18.4
+- In home il meteo sta a sinistra e l'allerta meteo a destra, sulla stessa riga.
+
 ## 1.18.3
 - In home l'allerta meteo (a sinistra) e il riquadro del meteo (a destra) stanno sulla stessa riga, ognuno a metà larghezza. Sul telefono restano uno sotto l'altro. Se le allerte sono più di una, se ne vede una con il tasto "Altre allerte".
 - All'apertura della plancia non si vedono più per un attimo le vecchie schede in alto: la barra compare solo quando le impostazioni sono caricate. Se un file della plancia non si carica, la pagina si ricarica da sola.

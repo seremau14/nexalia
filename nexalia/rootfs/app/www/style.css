@@ -793,7 +793,7 @@ pre.codice{background:#0d1218;border:1px solid var(--line2);border-radius:10px;p
 #schede .agg-mini + .ingranaggio{margin-left:0}
 @media (max-width:480px){#schede .agg-mini{padding:0 8px}}
 body:not(.nx-pronta) #schede,body:not(.nx-pronta) #barraRapida{visibility:hidden}
-/* allerta meteo a sinistra e meteo a destra sulla stessa riga */
+/* meteo a sinistra e allerta meteo a destra sulla stessa riga */
 .riga-meteo{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch;margin-bottom:16px}
 .riga-meteo>.meteo-allerte{margin:0;justify-content:center}
 .riga-meteo>section.intest{margin:0;height:100%}

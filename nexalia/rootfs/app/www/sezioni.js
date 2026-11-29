@@ -1649,9 +1649,9 @@ disegna = function () {
   const h = htmlAllerteMeteo(), v = $("#vista"); if (!h || !v) return;
   const primo = v.querySelector(".richieste, .pastiglie, .persone-home");
   if (primo) primo.insertAdjacentHTML("beforebegin", h); else v.insertAdjacentHTML("afterbegin", h);
-  // allerta a sinistra e meteo a destra, sulla stessa riga
+  // meteo a sinistra e allerta a destra, sulla stessa riga
   const al = v.querySelector(".meteo-allerte"), it = v.querySelector("section.intest");
-  if (al && it) { const r = document.createElement("div"); r.className = "riga-meteo"; it.before(r); r.append(al, it); }
+  if (al && it) { const r = document.createElement("div"); r.className = "riga-meteo"; it.before(r); r.append(it, al); }
 };
 document.addEventListener("click", (ev) => { const t = ev.target.closest("[data-nx-meteo]"); if (!t) return; const k = t.dataset.nxMeteo; if (k === "*") meteoTutte = true; else meteoAperta = meteoAperta === k ? null : k; disegna(); });
 async function caricaAllerteMeteo() { try { const d = await api("api/meteo_allerte"); S.meteoAllerte = d.allerte; S.meteoalarm = d.meteoalarm; S.meteoFeed = d.feed; ridisegna(); } catch (e) {} }
