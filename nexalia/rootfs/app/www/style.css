@@ -763,3 +763,23 @@ body.chiaro .barra-rapida{background:rgba(255,255,255,.98);box-shadow:0 -8px 24p
 .ill .lum{opacity:0;transition:opacity .4s}
 .ill.accesa .lum{opacity:1}
 .ill:not(.accesa){filter:saturate(.8) brightness(.85)}
+/* Allerte meteo */
+.meteo-allerte{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.m-allerta{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;padding:14px 16px;border-radius:16px;cursor:pointer;border:1px solid;border-left-width:6px}
+.m-allerta.l1{background:color-mix(in srgb,#FACC15 12%,var(--card));border-color:color-mix(in srgb,#FACC15 50%,transparent);border-left-color:#FACC15}
+.m-allerta.l2{background:color-mix(in srgb,#F97316 15%,var(--card));border-color:color-mix(in srgb,#F97316 55%,transparent);border-left-color:#F97316}
+.m-allerta.l3{background:color-mix(in srgb,#EF4444 18%,var(--card));border-color:#EF4444;border-left-color:#EF4444;animation:r-pulsa 1.6s ease-in-out infinite}
+.m-allerta .m-ic{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:rgba(0,0,0,.2);flex:none}
+.m-allerta.l1 .m-ic{color:#FACC15}.m-allerta.l2 .m-ic{color:#F97316}.m-allerta.l3 .m-ic{color:#EF4444}
+.m-allerta .m-testo{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}
+.m-allerta .m-testo small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;font-weight:700}
+.m-allerta .m-testo b{font-size:17px}
+.m-allerta .m-dett{margin:8px 0 0;font-size:14px;opacity:.9;line-height:1.45}
+.m-soglie{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}
+.m-soglie b{min-width:150px}
+.m-soglie label{display:flex;align-items:center;gap:6px}
+.m-soglie input{width:70px}
+.pallino{width:12px;height:12px;border-radius:50%;display:inline-block}
+.pallino.l1{background:#FACC15}.pallino.l2{background:#F97316}.pallino.l3{background:#EF4444}
+pre.codice{background:#0d1218;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:13px;overflow:auto}
+.m-altre{align-self:flex-start}

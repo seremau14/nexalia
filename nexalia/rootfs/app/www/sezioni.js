@@ -1617,3 +1617,60 @@ vStanze = function () {
   }
   return h;
 };
+
+// ================================================================== Allerte meteo in home (Meteoalarm + previsioni)
+const ICO_METEO = {
+  vento: "M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8",
+  pioggia: "M7 15a4 4 0 0 1 .5-8A6 6 0 0 1 19 9a3 3 0 0 1-1 6zM8 18l-1 3M12 18l-1 3M16 18l-1 3",
+  temporale: "M7 14a4 4 0 0 1 .5-8A6 6 0 0 1 19 8a3 3 0 0 1-1 6h-1M13 11l-3 5h4l-3 5",
+  grandine: "M7 14a4 4 0 0 1 .5-8A6 6 0 0 1 19 8a3 3 0 0 1-1 6zM8 18h.01M12 20h.01M16 18h.01M10 22h.01M14 22h.01",
+  neve: "M12 2v20M4.9 7l14.2 10M4.9 17L19.1 7M9 4l3 2 3-2M9 20l3-2 3 2",
+  caldo: "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
+  gelo: "M12 2v20M2 12h20M5 5l14 14M19 5L5 19",
+  avviso: "M12 3l10 18H2zM12 10v5M12 18h.01",
+};
+const icoMeteo = (a) => { const t = (a.tipo + " " + a.titolo).toLowerCase(); const k = /vent|wind/.test(t) ? "vento" : /temporal|thunder|fulmin/.test(t) ? "temporale" : /grandin|hail/.test(t) ? "grandine" : /neve|snow|ghiacc|ice/.test(t) ? "neve" : /gelo|frost|freddo|low temp/.test(t) ? "gelo" : /caldo|heat|high temp/.test(t) ? "caldo" : /piogg|rain|alluvion|flood|idrogeo/.test(t) ? "pioggia" : "avviso"; return `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICO_METEO[k]}"/></svg>`; };
+let meteoAperta = null, meteoTutte = false;
+function htmlAllerteMeteo() {
+  const l = S.meteoAllerte || []; if (!l.length || (S.cfg.meteo_allerte || {}).attive === false) return "";
+  const LIV = ["", "Allerta gialla", "Allerta arancione", "Allerta rossa"];
+  const tutte = meteoTutte || l.length <= 2, vis = tutte ? l : l.slice(0, 2);
+  return `<section class="meteo-allerte">${vis.map((a) => `<div class="m-allerta l${a.livello}" data-nx-meteo="${esc(a.id)}" role="${a.livello === 3 ? "alert" : "status"}">
+    <span class="m-ic">${icoMeteo(a)}</span>
+    <div class="m-testo"><small>${LIV[a.livello]} · ${esc(a.fonte === "Meteoalarm" ? "Meteoalarm ufficiale" : "dalle previsioni")}</small><b>${esc(a.titolo)}</b><span>${esc(a.fonte === "Meteoalarm" && a.da ? "Dal " + new Date(a.da).toLocaleString("it-IT", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + (a.a ? " al " + new Date(a.a).toLocaleString("it-IT", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "") : a.testo)}</span>
+    ${meteoAperta === a.id && a.fonte === "Meteoalarm" && a.testo ? `<p class="m-dett">${esc(a.testo)}<br><small>Avvisi di MeteoAlarm (EUMETNET). Per l'Italia non sostituiscono le allerte ufficiali della Protezione Civile.</small></p>` : ""}</div></div>`).join("")}${tutte ? "" : `<button class="btn pic m-altre" data-nx-meteo="*">Altre ${l.length - 2} allerte</button>`}</section>`;
+}
+const _disegnaMeteo = disegna;
+disegna = function () {
+  _disegnaMeteo();
+  if (!S.cfg || S.scheda !== "agente") return;
+  const h = htmlAllerteMeteo(), v = $("#vista"); if (!h || !v) return;
+  const primo = v.querySelector(".richieste, .pastiglie, .persone-home");
+  if (primo) primo.insertAdjacentHTML("beforebegin", h); else v.insertAdjacentHTML("afterbegin", h);
+};
+document.addEventListener("click", (ev) => { const t = ev.target.closest("[data-nx-meteo]"); if (!t) return; const k = t.dataset.nxMeteo; if (k === "*") meteoTutte = true; else meteoAperta = meteoAperta === k ? null : k; disegna(); });
+async function caricaAllerteMeteo() { try { const d = await api("api/meteo_allerte"); S.meteoAllerte = d.allerte; S.meteoalarm = d.meteoalarm; ridisegna(); } catch (e) {} }
+setTimeout(caricaAllerteMeteo, 1500); setInterval(caricaAllerteMeteo, 10 * 60000);
+// impostazioni
+const _pannelliMeteo = pannelli;
+pannelli = function () {
+  const P = _pannelliMeteo();
+  const m = () => ({ attive: true, vento: [50, 70, 90], pioggia: [8, 20, 40], caldo: [35, 38, 41], gelo: [0, -5, -10], ...(S.cfg.meteo_allerte || {}) });
+  const riga = (k, nome, unita) => `<div class="m-soglie"><b>${nome}</b>${["gialla", "arancione", "rossa"].map((n, i) => `<label><span class="pallino l${i + 1}"></span><input type="number" step="1" value="${m()[k][i]}" data-nx-soglia="${k}|${i}" aria-label="${nome} allerta ${n}"> ${unita}</label>`).join("")}</div>`;
+  P.meteo_allerte = { cat: "avvisi", ic: "goccia", tit: "Allerte meteo", kw: "allerta meteo meteoalarm vento pioggia temporale neve gelo caldo protezione civile", html: () => {
+    const ma = S.meteoalarm || [];
+    return `<div class="voce-imp"><div><b>Mostra le allerte meteo in home</b><small>Un avviso in cima alla home quando sono previsti vento forte, pioggia forte, temporali, neve, grandine, caldo o gelo nelle prossime 24 ore.</small></div><button class="tg ${m().attive !== false ? "on" : ""}" data-nx-meteo-on aria-label="Mostra le allerte meteo"></button></div>
+    <div class="gruppo">Meteoalarm (avvisi ufficiali EUMETNET)</div>
+    ${ma.length ? `<p class="mut">Collegato: ${ma.map((id) => esc(nomeE(id))).join(", ")}. I suoi avvisi compaiono insieme a quelli delle previsioni.</p>` : `<p class="mut">Non trovato. Per aggiungerlo, scrivi in <code>configuration.yaml</code> di Home Assistant e riavvia:</p><pre class="codice">binary_sensor:\n  - platform: meteoalarm\n    country: "IT"\n    province: "Puglia"\n    language: "it-IT"</pre><p class="mut">Al posto di Puglia metti la tua regione.</p>`}
+    <p class="mut" style="font-size:13px">Per l'Italia gli avvisi Meteoalarm vengono dall'Aeronautica Militare e non sostituiscono le allerte ufficiali della Protezione Civile.</p>
+    <div class="gruppo">Soglie per le previsioni</div>
+    ${riga("vento", "Raffiche di vento", "km/h")}${riga("pioggia", "Pioggia", "mm/h")}${riga("caldo", "Caldo", "°")}${riga("gelo", "Gelo (sotto)", "°")}`;
+  } };
+  return P;
+};
+document.addEventListener("click", async (ev) => { if (!ev.target.closest("[data-nx-meteo-on]")) return; const m = S.cfg.meteo_allerte || {}; await salvaCfg({ meteo_allerte: { ...m, attive: m.attive === false } }); disegna(); });
+document.addEventListener("change", async (ev) => {
+  const t = ev.target.closest("input[data-nx-soglia]"); if (!t) return;
+  const [k, i] = t.dataset.nxSoglia.split("|"), m = { attive: true, vento: [50, 70, 90], pioggia: [8, 20, 40], caldo: [35, 38, 41], gelo: [0, -5, -10], ...(S.cfg.meteo_allerte || {}) };
+  const v = [...m[k]]; v[+i] = Number(t.value); await salvaCfg({ meteo_allerte: { ...m, [k]: v } }); avviso("Soglia salvata", "ok"); setTimeout(caricaAllerteMeteo, 1500);
+});

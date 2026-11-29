@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.16.0";
+const VERSIONE = "1.17.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -38,6 +38,7 @@ const CONFIG_BASE = {
   nascoste: [],          // entità da non mostrare
   posizioni: {},         // casa 3D: {entity_id: {x, y}}  (percentuali nella stanza)
   pianta: {},            // casa 3D: {stanza_id: {x, y, w, h}} in celle
+  meteo_allerte: { attive: true, vento: [50, 70, 90], pioggia: [8, 20, 40], caldo: [35, 38, 41], gelo: [0, -5, -10] }, // soglie giallo/arancione/rosso (km/h, mm/h, °C)
   muri: {},              // casa 3D: {stanza_id: {n/s/o/e: [[da, a]]}} tratti di parete, assente = parete intera
   arredi: {},            // casa 3D: {stanza_id: [{t, x, y, r}]} mobili 3D, x/y in celle dentro la stanza
   energia: { solare: "", rete: "", batteria: "", batteria_livello: "", casa: "", contatore_kw: 3, differibili: [] },
@@ -186,6 +187,7 @@ function collegaHA() {
           await caricaRegistri();
           setTimeout(() => { try { controllaUscita(); controllaAllarme(); controllaConsumi(); } catch (e) {} }, 8000);
           setTimeout(() => comandiRapidiVoce().catch(() => {}), 10000);
+          setTimeout(() => aggiornaAllerteMeteo().catch(() => {}), 12000);
         } catch (e) { log("Iscrizione eventi fallita:", e.message); }
       } else if (msg.type === "auth_invalid") { log("Token di Home Assistant rifiutato"); }
       else if (msg.type === "result") {
@@ -278,6 +280,8 @@ function agenteCambio(id, vecchio, nuovo) {
   if (config.energia.casa && id === config.energia.casa) controllaConsumi();
   if (d === "person" || d === "alarm_control_panel" || d === "light" || (d === "binary_sensor" && ["window", "door", "garage_door"].includes(c))) controllaUscita();
   if (d === "alarm_control_panel") controllaAllarme();
+  if (d === "binary_sensor" && sensoriMeteoalarm().some((x) => x.entity_id === id)) aggiornaAllerteMeteo().catch(() => {});
+  else if ((d === "binary_sensor" && c === "window") || d === "cover") controllaMeteoCasa();
 }
 
 function piove() { return Object.values(ha.stati).some((x) => x.entity_id.startsWith("weather.") && ["rainy", "pouring", "lightning-rainy"].includes(x.state)); }
@@ -575,7 +579,85 @@ async function comandiRapidiVoce() {
     await wsChiama({ type: "assist_pipeline/pipeline/update", ...dati, pipeline_id: pp.id, prefer_local_intents: on });
   }
 }
-const CHIAVI_MODIFICABILI = ["mie_entita", "stanze_cfg", "sez_gen", "mie_sezioni", "generali", "pastiglie", "antifurto", "widget", "azioni", "aspetto", "assist", "personalizza", "sezioni_ordine", "home", "stanze", "nascoste", "posizioni", "pianta", "arredi", "muri", "energia", "agente", "raccolta", "sezioni", "tema"];
+// ------------------------------------------------------------------ allerte meteo
+// due fonti: Meteoalarm (integrazione ufficiale di Home Assistant, avvisi EUMETNET) e le previsioni orarie del meteo di Home Assistant
+let allerteMeteo = [];
+const LIVELLI_METEO = ["", "gialla", "arancione", "rossa"];
+const sensoriMeteoalarm = () => Object.values(ha.stati).filter((x) => x.entity_id.startsWith("binary_sensor.") && (x.attributes.awareness_level !== undefined || /meteoalarm/i.test(String(x.attributes.attribution || "")) || /meteoalarm/.test(x.entity_id)));
+const meteoEntita = () => { const m = (config.pastiglie || {}).meteo; if (m && ha.stati[m]) return m; const w = Object.keys(ha.stati).find((id) => id.startsWith("weather.")); return w || null; };
+const oraIt = (d) => { const x = new Date(d), oggi = new Date(), dom = new Date(Date.now() + 86400000); const g = x.toDateString() === oggi.toDateString() ? "oggi" : x.toDateString() === dom.toDateString() ? "domani" : x.toLocaleDateString("it-IT", { weekday: "long" }); return g + " alle " + x.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }); };
+function allerteDaMeteoalarm() {
+  const out = [];
+  for (const x of sensoriMeteoalarm()) {
+    if (x.state !== "on") continue;
+    const a = x.attributes, n = parseInt(String(a.awareness_level || "2"), 10), liv = Math.max(1, Math.min(3, (isNaN(n) ? 2 : n) - 1));
+    const tipo = String(a.awareness_type || a.event || "").replace(/^\d+;\s*/, "");
+    out.push({ id: "ma_" + x.entity_id, fonte: "Meteoalarm", livello: liv, tipo: tipo || "Avviso", titolo: (a.headline || a.event || "Avviso meteo") + "", testo: String(a.description || "").split("(DISCLAIMER")[0].trim(), da: a.onset || null, a: a.expires || null });
+  }
+  return out;
+}
+function allerteDaPrevisioni(prev, unitaVento) {
+  const s = config.meteo_allerte || {}, kmh = (v) => (v == null ? null : unitaVento === "m/s" ? v * 3.6 : unitaVento === "mph" ? v * 1.609 : unitaVento === "kn" ? v * 1.852 : v);
+  const livello = (v, soglie, giu) => { if (v == null || !soglie) return 0; let l = 0; soglie.forEach((t, i) => { if (giu ? v <= t : v >= t) l = i + 1; }); return l; };
+  const gruppi = {};
+  const segna = (tipo, l, ora, val) => { if (!l) return; const g = gruppi[tipo] || (gruppi[tipo] = { livello: 0, da: ora, a: ora, max: val }); g.livello = Math.max(g.livello, l); g.a = ora; if (val != null) g.max = tipo === "gelo" ? Math.min(g.max, val) : Math.max(g.max, val); };
+  for (const h of (prev || []).slice(0, 24)) {
+    const ora = h.datetime, c = h.condition || "", vento = kmh(h.wind_gust_speed != null ? h.wind_gust_speed : h.wind_speed);
+    segna("vento", livello(vento, s.vento), ora, vento != null ? Math.round(vento) : null);
+    segna("pioggia", livello(h.precipitation, s.pioggia), ora, h.precipitation);
+    if (/lightning/.test(c)) segna("temporale", 2, ora, null);
+    if (/hail/.test(c)) segna("grandine", 2, ora, null);
+    if (/snowy/.test(c)) segna("neve", 2, ora, null);
+    segna("caldo", livello(h.temperature, s.caldo), ora, h.temperature);
+    segna("gelo", livello(h.temperature, s.gelo, true), ora, h.temperature);
+  }
+  const NOMI = { vento: "Vento forte", pioggia: "Pioggia forte", temporale: "Temporale", grandine: "Grandine", neve: "Neve", caldo: "Caldo intenso", gelo: "Gelo" };
+  return Object.entries(gruppi).map(([tipo, g]) => {
+    const dett = tipo === "vento" ? `, raffiche fino a ${g.max} km/h` : tipo === "pioggia" ? `, fino a ${String(g.max).replace(".", ",")} mm all'ora` : tipo === "caldo" ? `, fino a ${Math.round(g.max)}°` : tipo === "gelo" ? `, fino a ${Math.round(g.max)}°` : "";
+    const quando = g.da === g.a ? oraIt(g.da) : `da ${oraIt(g.da)} fino a ${oraIt(new Date(new Date(g.a).getTime() + 3600000))}`;
+    return { id: "pr_" + tipo, fonte: "Previsioni", livello: g.livello, tipo, titolo: NOMI[tipo], testo: quando.charAt(0).toUpperCase() + quando.slice(1) + dett, da: g.da, a: g.a };
+  });
+}
+async function aggiornaAllerteMeteo() {
+  const cfg = config.meteo_allerte || {};
+  if (cfg.attive === false) { allerteMeteo = []; inviaSSE("meteo_allerte", allerteMeteo); return; }
+  let prev = [], unita = "km/h";
+  const w = meteoEntita();
+  if (w) {
+    try {
+      const r = await wsChiama({ type: "call_service", domain: "weather", service: "get_forecasts", service_data: { type: "hourly" }, target: { entity_id: w }, return_response: true }, 20000);
+      prev = ((r && r.response && r.response[w]) || {}).forecast || [];
+      unita = (ha.stati[w] && ha.stati[w].attributes.wind_speed_unit) || "km/h";
+    } catch (e) {}
+  }
+  const nuove = [...allerteDaMeteoalarm(), ...allerteDaPrevisioni(prev, unita)].sort((a, b) => b.livello - a.livello);
+  const cambiate = JSON.stringify(nuove) !== JSON.stringify(allerteMeteo);
+  allerteMeteo = nuove;
+  if (cambiate) { inviaSSE("meteo_allerte", allerteMeteo); pubblicaAllerteHA().catch(() => {}); }
+  controllaMeteoCasa();
+}
+// un sensore in Home Assistant, così Jarvis può rispondere a "ci sono allerte meteo?"
+let espostoAllerte = false;
+async function pubblicaAllerteHA() {
+  const testo = allerteMeteo.length ? allerteMeteo.map((a) => `Allerta ${LIVELLI_METEO[a.livello]} ${a.titolo.toLowerCase()} (${a.fonte}): ${a.testo}`).join(". ") : "Nessuna allerta meteo nelle prossime 24 ore";
+  await haRest("POST", "/api/states/sensor.nexalia_allerte_meteo", { state: allerteMeteo.length ? LIVELLI_METEO[allerteMeteo[0].livello] : "nessuna", attributes: { friendly_name: "Allerte meteo", icon: "mdi:weather-lightning-rainy", descrizione: testo.slice(0, 250), numero: allerteMeteo.length } });
+  if (!espostoAllerte) { try { await wsChiama({ type: "homeassistant/expose_entity", assistants: ["conversation"], entity_ids: ["sensor.nexalia_allerte_meteo"], should_expose: true }); espostoAllerte = true; } catch (e) {} }
+}
+// l'agente non fa nulla da solo: con pioggia o vento in arrivo chiede
+function controllaMeteoCasa() {
+  const eBagnato = (a) => ["pioggia", "temporale", "grandine", "neve"].includes(a.tipo) || /pioggia|temporal|rain|thunder|neve|snow|grandin/i.test(a.tipo + " " + a.titolo);
+  const bagnato = allerteMeteo.find((a) => a.fonte === "Previsioni" && eBagnato(a)) || allerteMeteo.find(eBagnato);
+  const fin = apertureAperte().filter((x) => x.attributes.device_class === "window");
+  if (bagnato && fin.length) chiedi({ chiave: "meteo_finestre", icona: "finestra", titolo: `${bagnato.fonte === "Meteoalarm" ? "Allerta meteo" : bagnato.titolo} in arrivo e ${fin.length === 1 ? "la " + nome(fin[0].entity_id).toLowerCase() + " è aperta" : fin.length + " finestre sono aperte"}`, testo: bagnato.testo, azioni: [{ etichetta: "Vedi le finestre", tipo: "vai", vai: "sicurezza" }] });
+  else chiudiRichiesta("meteo_finestre");
+  const vento = allerteMeteo.find((a) => (a.tipo === "vento" || /vento|wind/i.test(a.tipo)) && a.livello >= 2);
+  const tende = Object.values(ha.stati).filter((x) => x.entity_id.startsWith("cover.") && ["awning", "shade"].includes(x.attributes.device_class) && ["open", "opening"].includes(x.state));
+  if (vento && tende.length) chiedi({ chiave: "meteo_tende", icona: "tapparelle", titolo: "Vento forte in arrivo: le tende da sole sono aperte", testo: vento.testo + ". Vuoi che le chiuda?", azioni: tende.slice(0, 3).map((x) => ({ etichetta: "Chiudi " + nome(x.entity_id).toLowerCase(), tipo: "servizio", dominio: "cover", servizio: "close_cover", dati: { entity_id: x.entity_id } })) });
+  else chiudiRichiesta("meteo_tende");
+}
+setInterval(() => aggiornaAllerteMeteo().catch(() => {}), 30 * 60000);
+
+const CHIAVI_MODIFICABILI = ["mie_entita", "stanze_cfg", "sez_gen", "mie_sezioni", "generali", "pastiglie", "antifurto", "widget", "azioni", "aspetto", "assist", "personalizza", "sezioni_ordine", "home", "stanze", "nascoste", "posizioni", "pianta", "arredi", "muri", "meteo_allerte", "energia", "agente", "raccolta", "sezioni", "tema"];
 
 // utente di Home Assistant che sta guardando (Home Assistant lo passa a Nexalia con l'ingress)
 function utenteDi(req) {
@@ -669,6 +751,7 @@ async function api(req, res, p) {
     try { return json(res, { ok: true, ...(await scriviPrompt(agente, String(b.prompt || "").slice(0, 4000))) }); }
     catch (e) { return json(res, { ok: false, errore: e.message }, 500); }
   }
+  if (p === "/api/meteo_allerte" && req.method === "GET") return json(res, { ok: true, allerte: allerteMeteo, meteoalarm: sensoriMeteoalarm().map((x) => x.entity_id) });
   if (p === "/api/richieste" && req.method === "GET") return json(res, { ok: true, richieste: [...richieste.values()] });
   if (p === "/api/richieste" && req.method === "POST") {
     const b = await corpo(req), r = richieste.get(String(b.chiave || ""));
@@ -724,6 +807,7 @@ async function api(req, res, p) {
     if (!puoConfigurare(req) && Object.keys(b).some((k) => !["home", "nascoste"].includes(k))) return json(res, { ok: false, errore: "Solo l'amministratore della plancia può cambiare le impostazioni" }, 403);
     for (const k of CHIAVI_MODIFICABILI) if (k in b) config[k] = b[k];
     if ("assist" in b) comandiRapidiVoce().catch(() => {});
+    if ("meteo_allerte" in b) aggiornaAllerteMeteo().catch(() => {});
     if (!completa()) { config.posizioni = config.posizioni || {}; }
     salva();
     inviaSSE("config", configPubblica());

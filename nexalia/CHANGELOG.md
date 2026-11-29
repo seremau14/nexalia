@@ -1,5 +1,15 @@
 # Novità
 
+## 1.17.0
+- Allerte meteo in cima alla home, gialle, arancioni o rosse, da due fonti:
+  - **Meteoalarm**, l'integrazione ufficiale di Home Assistant con gli avvisi EUMETNET della tua regione. Tocca l'avviso per leggere la descrizione.
+  - **Le previsioni orarie** del meteo di Home Assistant per le prossime 24 ore: vento forte, pioggia forte, temporali, grandine, neve, caldo e gelo.
+- Le soglie si cambiano in Impostazioni → Avvisi → Allerte meteo. Lì trovi anche come aggiungere Meteoalarm se non c'è.
+- L'agente non fa nulla da solo, ma chiede:
+  - con pioggia o temporale in arrivo e finestre aperte, te lo segnala;
+  - con vento forte e tende da sole aperte, ti chiede se chiuderle.
+- Jarvis sa rispondere a "ci sono allerte meteo?": Nexalia crea in Home Assistant il sensore "Allerte meteo" e lo rende visibile all'assistente.
+
 ## 1.16.0
 - Stanze con illustrazione: ogni stanza ha un disegno in base al tipo (camera, cameretta, bagno, cucina, soggiorno, studio, garage, lavanderia, corridoio o ingresso, giardino o terrazzo). Il disegno compare in piccolo nell'elenco e grande in cima alla stanza aperta.
 - Il tipo si riconosce dal nome della stanza o dalla sua icona.

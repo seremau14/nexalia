@@ -933,6 +933,7 @@ function ascolta() {
   es.addEventListener("stato", (e) => { const { id, s } = JSON.parse(e.data); if (s) S.stati[id] = s; else delete S.stati[id]; ridisegna(); });
   es.addEventListener("diario", (e) => { S.diario.unshift(JSON.parse(e.data)); ridisegna(); });
   es.addEventListener("richieste", (e) => { S.richieste = JSON.parse(e.data); ridisegna(); });
+  es.addEventListener("meteo_allerte", (e) => { S.meteoAllerte = JSON.parse(e.data); ridisegna(); });
   es.addEventListener("config", (e) => { S.cfg = JSON.parse(e.data); disegnaSchede(); ridisegna(); });
   es.addEventListener("ricarica", () => carica());
   es.addEventListener("aggiornamento", (e) => { S.aggiornamento = JSON.parse(e.data); ridisegna(); });
@@ -948,6 +949,7 @@ setInterval(async () => {
     S.stati = Object.fromEntries(d.ha.stati.map((s) => [s.entity_id, s]));
     S.diario = d.diario; S.collegato = d.collegato; S.aggiornamento = d.aggiornamento;
     try { S.richieste = (await api("api/richieste")).richieste; } catch (e) {}
+    try { S.meteoAllerte = (await api("api/meteo_allerte")).allerte; } catch (e) {}
     aggiornaStatoHa(); ridisegna();
   } catch (e) {}
 }, 6000);
