@@ -1,11 +1,14 @@
 # Novità
 
+## 1.18.2
+- La tessera "Aggiornamenti" (le app e i componenti di Home Assistant da aggiornare) non sta più nella home. Ora è un piccolo pulsante in alto a destra, vicino all'ingranaggio, con il numero degli aggiornamenti. Toccandolo vedi l'elenco. Se non c'è nulla da aggiornare, non compare.
+- L'avviso di una nuova versione di Nexalia torna com'era, in cima alla pagina.
+
 ## 1.18.1
 - Allerte meteo: le soglie predefinite valgono sempre, anche se ne hai salvata solo una parte.
 
 ## 1.18.0
 - Allerte meteo: Nexalia legge gli avvisi ufficiali **Meteoalarm** (EUMETNET) direttamente dal servizio. Basta scegliere la regione in Impostazioni → Avvisi → Allerte meteo, senza configurare nulla in Home Assistant. Per l'Italia l'integrazione Meteoalarm di Home Assistant non funziona più. Se in un altro paese c'è il suo sensore, Nexalia usa anche quello.
-- L'avviso di aggiornamento disponibile ora è un piccolo pulsante in alto a destra, vicino all'ingranaggio delle impostazioni, invece di un riquadro in cima alla pagina.
 
 ## 1.17.0
 - Allerte meteo in cima alla home, gialle, arancioni o rosse, da due fonti:

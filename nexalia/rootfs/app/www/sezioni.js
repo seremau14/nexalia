@@ -1679,13 +1679,18 @@ document.addEventListener("change", async (ev) => {
   const v = [...m[k]]; v[+i] = Number(t.value); await salvaCfg({ meteo_allerte: { ...m, [k]: v } }); avviso("Soglia salvata", "ok"); setTimeout(caricaAllerteMeteo, 1500);
 });
 
-// ================================================================== Aggiornamento disponibile: piccolo, in alto a destra vicino all'ingranaggio
+// ================================================================== Aggiornamenti delle app: piccoli, in alto a destra vicino all'ingranaggio (non più nella home)
+const _vPastiglieAgg = vPastiglie;
+vPastiglie = function () { const p = S.cfg.pastiglie; if (!p || !p.attive) return _vPastiglieAgg(); const a0 = p.attive; p.attive = a0.filter((k) => k !== "aggiornamenti"); try { return _vPastiglieAgg(); } finally { p.attive = a0; } };
+const _vWidgetAgg = vWidget;
+vWidget = function () { const h = _vWidgetAgg(); return h.replace(/<button class="widget[^"]*" data-nx-widget="aggiornamenti">[\s\S]*?<\/button>/, "").replace('<section class="widget-griglia"></section>', ""); };
 const _disegnaAgg = disegna;
 disegna = function () {
   _disegnaAgg();
-  const v = $("#vista"), g = v && v.querySelector(":scope > .agg"); if (g) g.remove();
-  const vecchio = document.querySelector("header .agg-mini"); if (vecchio) vecchio.remove();
-  if (!S.aggiornamento) return;
-  const b = `<button class="agg-mini" data-aggiorna="${esc(S.aggiornamento.link)}" title="Nexalia ${esc(S.aggiornamento.versione)} è disponibile (hai la ${esc(S.versione)}). Tocca per aggiornare.">${ico("su", "s")}<span>${esc(S.aggiornamento.versione)}</span></button>`;
+  const vecchio = document.querySelector("#schede .agg-mini"); if (vecchio) vecchio.remove();
+  if (!S.cfg) return;
+  let u = []; try { u = calcolaWidget("aggiornamenti").ids || []; } catch (e) {}
+  if (!u.length) return;
+  const b = `<button class="agg-mini" data-nx-widget="aggiornamenti" title="${u.length} ${u.length === 1 ? "aggiornamento" : "aggiornamenti"} da installare: ${esc(u.map(nomeE).join(", "))}">${ico("aggiorna", "s")}<span>${u.length}</span></button>`;
   const sch = $("#schede"); if (sch) sch.insertAdjacentHTML("afterbegin", b);
 };
