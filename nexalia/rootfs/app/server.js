@@ -661,7 +661,7 @@ async function aggiornaAllerteMeteo() {
   if (cambiate) { inviaSSE("meteo_allerte", allerteMeteo); pubblicaAllerteHA().catch(() => {}); try { fs.writeFileSync(FILE_ALLERTE, JSON.stringify(allerteMeteo)); } catch (e) {} }
   controllaMeteoCasa();
 }
-// un sensore in Home Assistant, così Jarvis può rispondere a "ci sono allerte meteo?"
+// un sensore in Home Assistant, così l'assistente vocale può rispondere a "ci sono allerte meteo?"
 let espostoAllerte = false;
 async function pubblicaAllerteHA() {
   const testo = allerteMeteo.length ? allerteMeteo.map((a) => `Allerta ${LIVELLI_METEO[a.livello]} ${a.titolo.toLowerCase()} (${a.fonte}): ${a.testo}`).join(". ") : "Nessuna allerta meteo nelle prossime 24 ore";

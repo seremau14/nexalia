@@ -34,7 +34,7 @@
 - L'agente non fa nulla da solo, ma chiede:
   - con pioggia o temporale in arrivo e finestre aperte, te lo segnala;
   - con vento forte e tende da sole aperte, ti chiede se chiuderle.
-- Jarvis sa rispondere a "ci sono allerte meteo?": Nexalia crea in Home Assistant il sensore "Allerte meteo" e lo rende visibile all'assistente.
+- L'assistente vocale sa rispondere a "ci sono allerte meteo?": Nexalia crea in Home Assistant il sensore "Allerte meteo" e lo rende visibile all'assistente.
 
 ## 1.16.0
 - Stanze con illustrazione: ogni stanza ha un disegno in base al tipo (camera, cameretta, bagno, cucina, soggiorno, studio, garage, lavanderia, corridoio o ingresso, giardino o terrazzo). Il disegno compare in piccolo nell'elenco e grande in cima alla stanza aperta.
