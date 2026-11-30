@@ -1,5 +1,8 @@
 # Novità
 
+## 1.18.10
+- Corretto il controllo del collegamento introdotto nella 1.18.8: Nexalia non leggeva la risposta di Home Assistant al controllo periodico, e quindi si scollegava e ricollegava ogni 30 secondi. Ora il collegamento resta stabile.
+
 ## 1.18.9
 - Corretto il pulsante "Cerca aggiornamenti" nelle impostazioni, che dava sempre errore.
 - Plancia predefinita: attivando "Nexalia come schermata iniziale per tutti" si aggiorna anche la scelta fatta nel profilo dell'utente che la attiva. Prima quella scelta, se presente, aveva la precedenza e Nexalia non partiva.

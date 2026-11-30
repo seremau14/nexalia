@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.18.9";
+const VERSIONE = "1.18.10";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -217,9 +217,9 @@ function collegaHA() {
           setTimeout(() => aggiornaAllerteMeteo().catch(() => {}), 12000);
         } catch (e) { log("Iscrizione eventi fallita:", e.message); }
       } else if (msg.type === "auth_invalid") { log("Token di Home Assistant rifiutato:", msg.message || ""); }
-      else if (msg.type === "result") {
+      else if (msg.type === "result" || msg.type === "pong") {
         const a = ha.attese.get(msg.id); if (!a) continue; ha.attese.delete(msg.id);
-        msg.success ? a.ok(msg.result) : a.ko(new Error((msg.error && msg.error.message) || "Errore Home Assistant"));
+        msg.type === "pong" || msg.success ? a.ok(msg.result) : a.ko(new Error((msg.error && msg.error.message) || "Errore Home Assistant"));
       } else if (msg.type === "event" && msg.event) {
         const e = msg.event;
         if (e.event_type === "state_changed") {
