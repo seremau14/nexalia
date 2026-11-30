@@ -811,3 +811,27 @@ body:not(.nx-pronta) #schede,body:not(.nx-pronta) #barraRapida{visibility:hidden
 .riga-meteo .m-altre{flex:none}
 .m-allerta .m-piu{align-self:center;flex:none;min-width:44px;height:36px;padding:0 10px;border-radius:999px;border:1px solid currentColor;background:rgba(0,0,0,.2);color:inherit;font-weight:800;font-size:14px;cursor:pointer}
 .m-allerta.l1 .m-piu{color:#FACC15}.m-allerta.l2 .m-piu{color:#F97316}.m-allerta.l3 .m-piu{color:#EF4444}
+
+/* Sicurezza: mappa dei sensori */
+.mappa-sic .mappa{width:100%;max-height:420px;display:block;margin-top:8px}
+.mappa .mst rect{fill:#1B2532;stroke:#3A4B60;stroke-width:.06}
+.mappa .mst.aperta rect{fill:rgba(255,180,80,.12);stroke:#FFB450}
+.mappa .mst.allarme rect{fill:rgba(255,90,80,.18);stroke:#FF5A50;animation:nxMappaAll 1s ease-in-out infinite}
+.mappa .mst text{fill:var(--mut);font-size:.34px;font-weight:600}
+.mappa .ms{cursor:pointer}
+.mappa .ms circle{fill:#4CC38A;stroke:#0E1620;stroke-width:.05}
+.mappa .ms rect,.mappa .ms .mv{fill:#0E1620}
+.mappa .ms.on circle{fill:#FFB450}
+.mappa .ms.allarme circle{fill:#FF5A50;animation:nxMappaAll .8s ease-in-out infinite}
+.mappa .ms .mv{stroke:none}
+.mappa-sic.scattato{border-color:#FF5A50;box-shadow:0 0 0 2px rgba(255,90,80,.4)}
+.mappa-sic .legenda{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:13px;color:var(--mut)}
+.mappa-sic .legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.l-ok{background:#4CC38A}.l-ap{background:#FFB450}.l-al{background:#FF5A50}
+@keyframes nxMappaAll{50%{opacity:.45}}
+body.chiaro .mappa .mst rect{fill:#EEF2F6;stroke:#B8C4D0}
+/* Casa 3D: sensori di porte, finestre e movimento */
+.c3d-pin.sens{width:26px;height:26px;margin:-13px 0 0 -13px;border-color:#4CC38A;color:#4CC38A}
+.c3d-pin.sens .ic{width:13px;height:13px}
+.c3d-pin.sens.aperto{border-color:#FFB450;color:#FFB450;box-shadow:0 0 12px rgba(255,180,80,.6)}
+.c3d-pin.sens.allarme{background:#FF5A50;border-color:#FFB0AA;color:#fff;animation:nxMappaAll .8s ease-in-out infinite}

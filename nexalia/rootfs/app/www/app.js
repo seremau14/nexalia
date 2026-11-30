@@ -400,6 +400,11 @@ function piantaStanze() {
   }
   return { ss, p };
 }
+// sensori di sicurezza (porte, finestre, movimento) sulla pianta: Casa 3D e mappa della Sicurezza
+const eSensoreSic = (id) => eApertura(id) || (dom(id) === "binary_sensor" && ["motion", "occupancy", "presence"].includes(attr(id, "device_class")) && !accessorio(id));
+const allarmeInserito = () => Object.keys(S.stati).some((id) => dom(id) === "alarm_control_panel" && /^armed|^triggered|^pending/.test(st(id).state));
+const pinStanza = (s) => s.entita.filter((id) => st(id) && ((["light", "switch", "cover", "lock", "climate", "fan", "media_player", "input_boolean"].includes(dom(id)) && !accessorio(id)) || eSensoreSic(id)) && visibileStanza(id));
+const posPin = (id, i) => (S.cfg.posizioni || {})[id] || { x: 20 + (i % 4) * 20, y: 35 + Math.floor(i / 4) * 25 };
 function vCasa3d() {
   if (!completa()) return `<section class="card bloccata">${ico("cubo", "l")}<h2>Casa 3D è inclusa nella licenza completa</h2><p class="mut" style="max-width:480px">Disegna la pianta della casa, posiziona i dispositivi e comandali toccandoli sulla mappa.</p><button class="btn p" data-vai="impostazioni">Vedi la licenza</button></section>`;
   const { ss, p } = piantaStanze();
@@ -407,8 +412,10 @@ function vCasa3d() {
   const W = maxX * CELLA, H = maxY * CELLA;
   const stanzeHtml = ss.map((s) => {
     const r = p[s.id], luce = s.entita.some((id) => eLuce(id) && st(id).state === "on"), t = tempStanza(s);
-    const pins = s.entita.filter((id) => ["light", "switch", "cover", "lock", "climate", "fan", "media_player", "input_boolean"].includes(dom(id)) && !accessorio(id) && visibileStanza(id)).map((id, i) => {
-      const pos = (S.cfg.posizioni || {})[id] || { x: 20 + (i % 4) * 20, y: 35 + Math.floor(i / 4) * 25 };
+    const armato = allarmeInserito();
+    const pins = pinStanza(s).map((id, i) => {
+      const pos = posPin(id, i);
+      if (eSensoreSic(id)) { const on = st(id).state === "on"; return `<div class="c3d-pin sens ${on ? "aperto" : ""} ${on && armato ? "allarme" : ""}" style="left:${pos.x}%;top:${pos.y}%" data-pin="${id}" title="${esc(nomeE(id))}: ${esc(testoStato(id))}">${ico(iconaE(id))}</div>`; }
       const on = ACCESO.includes(st(id).state);
       return `<div class="c3d-pin ${dom(id) === "light" ? "" : "blu"} ${on ? "on" : ""}" style="left:${pos.x}%;top:${pos.y}%" data-pin="${id}" title="${esc(nomeE(id))}: ${esc(testoStato(id))}">${ico(iconaE(id))}</div>`;
     }).join("");
@@ -527,14 +534,15 @@ function vSicurezza() {
   ${cam.length ? `<section class="card" style="margin-top:16px"><h2>Telecamere</h2><div class="telecamere">${cam.map((id) => st(id).state === "unavailable" ? `<figure><div class="cam-off">${ico("telecamere", "l")}<span>Non disponibile</span></div><figcaption>${esc(nomeE(id))}</figcaption></figure>` : `<figure><img src="api/camera/${encodeURIComponent(id)}?t=${Math.floor(Date.now() / 10000)}" alt="${esc(nomeE(id))}" loading="lazy" onerror="this.outerHTML='<div class=cam-off>Immagine non disponibile</div>'"><figcaption>${esc(nomeE(id))}</figcaption></figure>`).join("")}</div></section>` : ""}`;
 }
 function tastierino(id, servizio) {
-  const s = st(id);
-  if (!s.attributes.code_format) { chiama("alarm_control_panel", servizio, { entity_id: id }); return; }
-  pin = ""; pinPer = { id, servizio };
+  const s = st(id), cp = S.cfg.antifurto_pin || {};
+  const nx = !s.attributes.code_format && cp.attivo && (servizio === "alarm_disarm" || (cp.inserire && servizio.startsWith("alarm_arm_")));
+  if (!s.attributes.code_format && !nx) { chiama("alarm_control_panel", servizio, { entity_id: id }); return; }
+  pin = ""; pinPer = { id, servizio, nx };
   disegnaTastierino();
 }
 function disegnaTastierino() {
   const n = { alarm_arm_away: "inserire totale", alarm_arm_home: "inserire in casa", alarm_arm_night: "inserire notte", alarm_disarm: "disinserire" }[pinPer.servizio];
-  finestra(`<div class="tit"><h2>PIN per ${n}</h2><button class="btn pic" data-chiudi aria-label="Chiudi">${ico("chiudi", "s")}</button></div>
+  finestra(`<div class="tit"><h2>${pinPer.nx ? "PIN di Nexalia" : "Codice"} per ${n}</h2><button class="btn pic" data-chiudi aria-label="Chiudi">${ico("chiudi", "s")}</button></div>
     <div class="pallini">${[0, 1, 2, 3].map((i) => `<i class="${i < pin.length ? "p" : ""}"></i>`).join("")}${pin.length > 4 ? `<span class="mut">+${pin.length - 4}</span>` : ""}</div>
     <div class="tastiera">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"].map((k) => `<button data-tasto="${k}">${k}</button>`).join("")}</div>
     <div class="riga"><span class="spazio"></span><button class="btn" data-chiudi>Annulla</button><button class="btn p" data-conferma-pin ${pin.length ? "" : "disabled"}>Conferma</button></div>`);
@@ -782,6 +790,7 @@ document.addEventListener("click", async (ev) => {
   if (d.gruppo === "light") { const ids = Object.keys(S.stati).filter((id) => eLuce(id) && visibile(id)); if (ids.length) chiama("homeassistant", d.v, { entity_id: ids }); return; }
   if (d.gruppo) { const ids = Object.keys(S.stati).filter((id) => dom(id) === d.gruppo && !accessorio(id) && visibile(id)); if (ids.length) chiama(d.gruppo, d.v, { entity_id: ids }); return; }
   if (d.tutteLuci) { const s = stanze().find((x) => x.id === d.tutteLuci); const ids = s.entita.filter(eLuce); return chiama("light", d.v, { entity_id: ids }); }
+  if (d.pin && !modifica3d && dom(d.pin) === "binary_sensor") return avviso(nomeE(d.pin) + ": " + testoStato(d.pin));
   if (d.pin && !modifica3d) { const id = d.pin, dm = dom(id); if (dm === "cover") return chiama("cover", st(id).state === "closed" ? "open_cover" : "close_cover", { entity_id: id }); if (dm === "lock") return chiama("lock", st(id).state === "locked" ? "unlock" : "lock", { entity_id: id }); if (dm === "climate") return vai("stanze"); return chiama(dm === "light" ? "light" : "homeassistant", "toggle", { entity_id: id }); }
   if (d.azzDiario !== undefined) { await api("api/diario", { metodo: "DELETE" }).catch(() => {}); S.diario = []; rispostaAssist = ""; return disegna(); }
   // stanze
@@ -804,7 +813,12 @@ document.addEventListener("click", async (ev) => {
   // sicurezza
   if (d.arma) return tastierino(d.id, d.arma);
   if (d.tasto) { const k = d.tasto; if (k === "C") pin = ""; else if (k === "⌫") pin = pin.slice(0, -1); else if (pin.length < 12) pin += k; return disegnaTastierino(); }
-  if (d.confermaPin !== undefined) { const p = pinPer; $("#finestra").hidden = true; await chiama("alarm_control_panel", p.servizio, { entity_id: p.id, code: pin }); pin = ""; return disegna(); }
+  if (d.confermaPin !== undefined) {
+    const p = pinPer, c = pin; pin = "";
+    try { await api("api/allarme", { metodo: "POST", corpo: p.nx ? { id: p.id, servizio: p.servizio, pin: c } : { id: p.id, servizio: p.servizio, codice: c } }); $("#finestra").hidden = true; avviso(p.servizio === "alarm_disarm" ? "Antifurto disinserito" : "Antifurto in inserimento", "ok"); }
+    catch (e) { avviso(e.message, "err"); return disegnaTastierino(); }
+    return disegna();
+  }
   // scenari
   if (d.auto) return chiama("automation", st(d.auto).state === "on" ? "turn_off" : "turn_on", { entity_id: d.auto });
   if (d.eliminaAuto) { if (confirm("Eliminare questo scenario?")) { try { await api("api/automazione", { metodo: "DELETE", corpo: { id: d.eliminaAuto } }); avviso("Scenario eliminato", "ok"); } catch (e) { avviso(e.message, "err"); } } return; }

@@ -1170,6 +1170,8 @@ document.addEventListener("click", async (ev) => {
   const t = ev.target.closest("button[data-nx-rich]"); if (!t) return;
   const [chiave, az] = t.dataset.nxRich.split("|"), r = (S.richieste || []).find((x) => x.chiave === chiave); if (!r) return;
   if (az !== "ignora" && r.azioni[Number(az)] && r.azioni[Number(az)].tipo === "vai") return vai(r.azioni[Number(az)].vai);
+  const azA = az !== "ignora" && r.azioni[Number(az)];
+  if (azA && azA.dominio === "alarm_control_panel" && azA.dati && st(azA.dati.entity_id)) return tastierino(azA.dati.entity_id, azA.servizio);
   t.disabled = true;
   try { await api("api/richieste", { metodo: "POST", corpo: { chiave, azione: az === "ignora" ? "ignora" : Number(az) } }); S.richieste = S.richieste.filter((x) => x.chiave !== chiave); avviso(az === "ignora" ? "Ok, lascio stare" : "Fatto", "ok"); }
   catch (e) { avviso(e.message, "err"); t.disabled = false; }
@@ -1705,3 +1707,103 @@ disegna = function () {
   const b = `<button class="agg-mini" data-nx-widget="aggiornamenti" title="${u.length} ${u.length === 1 ? "aggiornamento" : "aggiornamenti"} da installare: ${esc(u.map(nomeE).join(", "))}">${ico("aggiorna", "s")}<span>${u.length}</span></button>`;
   const sch = $("#schede"); if (sch) sch.insertAdjacentHTML("afterbegin", b);
 };
+
+
+// ================================================================== Antifurto: mappa dei sensori e PIN di Nexalia
+const _vSicurezzaMappa = vSicurezza;
+vSicurezza = function () {
+  const h = _vSicurezzaMappa();
+  const { ss, p } = piantaStanze();
+  const sens = ss.flatMap((s) => pinStanza(s).filter(eSensoreSic).map((id) => ({ id, s })));
+  if (!ss.length) return h;
+  let maxX = 0, maxY = 0; for (const s of ss) { const r = p[s.id]; maxX = Math.max(maxX, r.x + r.w); maxY = Math.max(maxY, r.y + r.h); }
+  const armato = allarmeInserito(), scattato = Object.keys(S.stati).some((id) => dom(id) === "alarm_control_panel" && st(id).state === "triggered");
+  const stanzeSvg = ss.map((s) => {
+    const r = p[s.id], lista = pinStanza(s), aperti = lista.filter((id) => eSensoreSic(id) && st(id).state === "on");
+    const cls = aperti.length ? (armato ? "allarme" : "aperta") : "";
+    const pin = lista.map((id, i) => {
+      if (!eSensoreSic(id)) return "";
+      const pos = posPin(id, i), on = st(id).state === "on", cx = r.x + r.w * pos.x / 100, cy = r.y + r.h * pos.y / 100;
+      return `<g class="ms ${on ? "on" : ""} ${on && armato ? "allarme" : ""}" data-nx-mappa-sens="${esc(id)}" transform="translate(${cx} ${cy})"><title>${esc(nomeE(id))}: ${esc(testoStato(id))}</title><circle r=".32"/>${eApertura(id) ? `<rect x="-.12" y="-.16" width=".24" height=".32" rx=".03"/>` : `<circle class="mv" r=".1"/>`}</g>`;
+    }).join("");
+    return `<g class="mst ${cls}"><rect x="${r.x + .04}" y="${r.y + .04}" width="${r.w - .08}" height="${r.h - .08}" rx=".18"/><text x="${r.x + .3}" y="${r.y + .55}">${esc(s.nome)}</text>${pin}</g>`;
+  }).join("");
+  const aperti = sens.filter((x) => st(x.id).state === "on");
+  const card = `<section class="card mappa-sic ${scattato ? "scattato" : ""}" style="margin-top:16px"><div class="tit"><div><h2>Mappa della casa</h2><div class="mut" style="font-size:13px">${sens.length ? (aperti.length ? aperti.length + (aperti.length === 1 ? " sensore aperto o attivo: " : " sensori aperti o attivi: ") + esc(aperti.slice(0, 3).map((x) => nomeE(x.id)).join(", ")) + (aperti.length > 3 ? "…" : "") : "Tutto chiuso, nessun movimento.") : "Nessun sensore di porte, finestre o movimento nelle stanze."}</div></div>${completa() ? `<button class="btn pic" data-nx-mappa-sposta>Sposta i sensori</button>` : ""}</div>
+    <svg class="mappa" viewBox="-.2 -.2 ${maxX + .4} ${maxY + .4}" role="img" aria-label="Mappa dei sensori della casa">${stanzeSvg}</svg>
+    <div class="legenda"><span><i class="l-ok"></i>Chiuso</span><span><i class="l-ap"></i>Aperto / movimento</span><span><i class="l-al"></i>Aperto con l'allarme inserito</span></div></section>`;
+  const cam = '<section class="card" style="margin-top:16px"><h2>Telecamere';
+  return h.includes(cam) ? h.replace(cam, card + cam) : h + card;
+};
+document.addEventListener("click", (ev) => {
+  const g = ev.target.closest("[data-nx-mappa-sens]"); if (g) { const id = g.dataset.nxMappaSens; return avviso(nomeE(id) + ": " + testoStato(id)); }
+  if (ev.target.closest("[data-nx-mappa-sposta]")) { modifica3d = true; vai("casa3d"); avviso("Trascina i sensori nel punto giusto di ogni stanza, poi premi Fine", "ok"); }
+});
+
+// impostazioni: PIN di Nexalia
+const _pannelliPin = pannelli;
+pannelli = function () {
+  const P = _pannelliPin();
+  P.antifurto_pin = { cat: "sicurezza", ic: "sicurezza", tit: "PIN dell'antifurto", kw: "pin codice antifurto allarme disinserire inserire sicurezza tastierino", html: () => {
+    const cp = S.cfg.antifurto_pin || {};
+    const chiede = Object.keys(S.stati).filter((id) => dom(id) === "alarm_control_panel" && attr(id, "code_format"));
+    return `<p class="mut">Con il PIN, dalla plancia l'antifurto si disinserisce solo dopo averlo digitato. Serve soprattutto se la tua centrale non chiede già un codice. Il PIN resta solo su questo Home Assistant, protetto.</p>
+    ${chiede.length ? `<p class="mut">${esc(chiede.map(nomeE).join(", "))} chiede già il suo codice: per ${chiede.length === 1 ? "questa centrale" : "queste centrali"} Nexalia usa quello.</p>` : ""}
+    <div class="voce-imp"><div><b>Stato</b><small>${cp.attivo ? "PIN attivo" : "Nessun PIN: chi usa la plancia può disinserire l'antifurto"}</small></div><span class="badge ${cp.attivo ? "casa" : "fuori"}">${cp.attivo ? "Attivo" : "Spento"}</span></div>
+    ${cp.attivo ? `<label class="campo">PIN attuale<input type="password" inputmode="numeric" maxlength="8" id="nxPinVecchio" autocomplete="off"></label>` : ""}
+    <label class="campo">${cp.attivo ? "Nuovo PIN" : "Scegli il PIN"}<span>Da 4 a 8 cifre</span><input type="password" inputmode="numeric" maxlength="8" id="nxPinNuovo" autocomplete="new-password"></label>
+    <label class="campo">Ripeti il PIN<input type="password" inputmode="numeric" maxlength="8" id="nxPinNuovo2" autocomplete="new-password"></label>
+    <div class="riga" style="margin:10px 0 16px"><button class="btn p" data-nx-pin-salva>${cp.attivo ? "Cambia il PIN" : "Attiva il PIN"}</button>${cp.attivo ? `<button class="btn r" data-nx-pin-togli>Togli il PIN</button>` : ""}</div>
+    ${cp.attivo ? `<div class="voce-imp"><div><b>Chiedi il PIN anche per inserire</b><small>Spento: si inserisce con un tocco, il PIN serve solo per disinserire.</small></div><button class="tg ${cp.inserire ? "on" : ""}" data-nx-pin-inserire aria-label="Chiedi il PIN anche per inserire"></button></div>` : ""}
+    <p class="mut" style="font-size:13px">Dopo 5 PIN sbagliati il tastierino si blocca per qualche minuto e lo trovi scritto nel diario.</p>`;
+  } };
+  return P;
+};
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest("[data-nx-pin-salva],[data-nx-pin-togli],[data-nx-pin-inserire]"); if (!t) return;
+  const v = (k) => { const e = document.getElementById(k); return e ? e.value.trim() : ""; };
+  let corpo;
+  if (t.dataset.nxPinSalva !== undefined) {
+    if (!/^\d{4,8}$/.test(v("nxPinNuovo"))) return avviso("Il PIN deve avere da 4 a 8 cifre", "err");
+    if (v("nxPinNuovo") !== v("nxPinNuovo2")) return avviso("I due PIN non coincidono", "err");
+    corpo = { vecchio: v("nxPinVecchio"), nuovo: v("nxPinNuovo") };
+  } else if (t.dataset.nxPinTogli !== undefined) corpo = { vecchio: v("nxPinVecchio"), nuovo: "" };
+  else { const pv = v("nxPinVecchio"); if (!pv) return avviso("Scrivi prima il PIN attuale", "err"); corpo = { vecchio: pv, inserire: !(S.cfg.antifurto_pin || {}).inserire }; }
+  try { const r = await api("api/allarme/pin", { metodo: "POST", corpo }); S.cfg = r.config; avviso(corpo.nuovo === "" ? "PIN tolto" : corpo.nuovo ? "PIN salvato" : "Impostazione salvata", "ok"); disegna(); }
+  catch (e) { avviso(e.message, "err"); }
+});
+
+// ================================================================== Backup automatico: sopravvive alla reinstallazione
+let bkAuto = null, bkChiesto = false;
+async function caricaBkAuto() { try { bkAuto = await api("api/backup/auto"); } catch (e) { bkAuto = { elenco: [], errore: e.message }; } const el = document.getElementById("nxBkAuto"); if (el) el.innerHTML = htmlBkAuto(); }
+function htmlBkAuto() {
+  if (!bkAuto) return '<div class="dim">Controllo i backup…</div>';
+  const g = (d) => new Date(d).toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "long" });
+  return `${bkAuto.errore ? `<p class="mut" style="color:var(--rosso)">Non riesco a scrivere nella cartella dei backup: ${esc(bkAuto.errore)}. Aggiorna Nexalia e riavviala.</p>` : `<p class="mut">Nexalia salva da sola le impostazioni ogni volta che le cambi, e ne tiene una copia al giorno per 7 giorni. I backup sono nella cartella <b>share/nexalia</b> di Home Assistant: restano anche se disinstalli Nexalia. Quando la reinstalli, te li propone appena la apri.</p>`}
+    ${bkAuto.elenco && bkAuto.elenco.length ? `<div class="elenco-bk">${bkAuto.elenco.map((b) => `<div class="voce-imp"><div><b>${g(b.giorno)}</b></div><button class="btn pic" data-nx-bk-auto="${esc(b.file)}">Ripristina</button></div>`).join("")}</div>` : '<div class="dim">Ancora nessun backup automatico: il primo arriva tra un minuto.</div>'}`;
+}
+const _pannelliBk = pannelli;
+pannelli = function () {
+  const P = _pannelliBk();
+  if (P.backup) { const h0 = P.backup.html; P.backup = { ...P.backup, kw: (P.backup.kw || "") + " automatico reinstallazione reinstallare", html: () => { setTimeout(caricaBkAuto, 0); return `<div class="gruppo">Backup automatico</div><div id="nxBkAuto">${htmlBkAuto()}</div><div class="gruppo">Backup su file</div>` + h0(); } }; }
+  return P;
+};
+function mostraBackupTrovato() {
+  const b = S.cfg.backup_trovato; if (!b) return;
+  const quando = new Date(b.data).toLocaleString("it-IT", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  finestra(`<div class="tit"><h2>Ho trovato un backup di Nexalia</h2></div>
+    <p>È del <b>${esc(quando)}</b>. Vuoi ritrovare la plancia com'era: stanze, Casa 3D, home, scenari, impostazioni e licenza?</p>
+    <p class="mut">Se scegli di partire da zero, il vecchio backup viene sostituito dalle nuove impostazioni.</p>
+    <div class="riga" style="margin-top:12px"><span class="spazio"></span><button class="btn" data-nx-bk-trovato="ignora">Parti da zero</button><button class="btn p" data-nx-bk-trovato="ripristina">Ripristina</button></div>`);
+}
+const _disegnaBk = disegna;
+disegna = function () { _disegnaBk(); if (S.cfg && S.cfg.backup_trovato && !bkChiesto) { bkChiesto = true; setTimeout(mostraBackupTrovato, 300); } };
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest("[data-nx-bk-trovato],[data-nx-bk-auto]"); if (!t) return;
+  let corpo;
+  if (t.dataset.nxBkTrovato) corpo = { azione: t.dataset.nxBkTrovato };
+  else { if (!confirm("Ripristinare le impostazioni di questo giorno? Quelle attuali vengono sostituite.")) return; corpo = { azione: "ripristina", file: t.dataset.nxBkAuto }; }
+  t.disabled = true;
+  try { const r = await api("api/backup/auto", { metodo: "POST", corpo }); $("#finestra").hidden = true; S.cfg = r.config; avviso(corpo.azione === "ignora" ? "Ok, si parte da zero" : "Plancia ripristinata", "ok"); return carica(); }
+  catch (e) { avviso(e.message, "err"); t.disabled = false; }
+});

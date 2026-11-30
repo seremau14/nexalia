@@ -1,5 +1,10 @@
 # Novità
 
+## 1.18.11
+- **PIN dell'antifurto**: in Impostazioni › Sicurezza puoi scegliere un PIN. Dalla plancia l'antifurto si disinserisce solo dopo averlo digitato sul tastierino (e, se vuoi, anche per inserirlo). Dopo 5 PIN sbagliati il tastierino si blocca per qualche minuto. Se la centrale ha già il suo codice, Nexalia usa quello.
+- **Mappa della casa nella sezione Sicurezza**: le stanze con i sensori di porte, finestre e movimento. Verde chiuso, arancione aperto, rosso lampeggiante se è aperto con l'allarme inserito. Gli stessi sensori compaiono anche nella Casa 3D, dove puoi spostarli nel punto giusto.
+- **Backup automatico**: Nexalia salva da sola le impostazioni nella cartella share/nexalia di Home Assistant, con una copia al giorno per 7 giorni. Restano anche se disinstalli l'app: quando la reinstalli, Nexalia ti propone di ritrovare la plancia com'era, licenza compresa.
+
 ## 1.18.10
 - Corretto il controllo del collegamento introdotto nella 1.18.8: Nexalia non leggeva la risposta di Home Assistant al controllo periodico, e quindi si scollegava e ricollegava ogni 30 secondi. Ora il collegamento resta stabile.
 

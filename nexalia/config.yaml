@@ -1,5 +1,5 @@
 name: Nexalia
-version: "1.18.10"
+version: "1.18.11"
 slug: nexalia
 description: Plancia con agente AI per Home Assistant, con accesso da fuori casa
 url: https://nexaliahome.com
@@ -19,6 +19,8 @@ homeassistant_api: true
 hassio_api: true
 hassio_role: manager
 auth_api: false
+map:
+  - share:rw
 options:
   statistiche_anonime: true
 schema:

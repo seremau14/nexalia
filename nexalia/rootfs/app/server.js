@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.18.10";
+const VERSIONE = "1.18.11";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -63,6 +63,33 @@ const CONFIG_BASE = {
   licenza: { codice: "", stato: "gratuita", scadenza: null, indirizzo: null, tunnel_token: null, ultimo_ok: null, messaggio: "" },
 };
 
+// ---------------------------------------------------------------- backup automatico fuori dall'app
+// Va nella cartella /share di Home Assistant: resta anche se Nexalia viene disinstallata e reinstallata.
+const CARTELLA_BK = process.env.NEXALIA_BACKUP || "/share/nexalia";
+const RE_BK = /^nexalia-\d{4}-\d{2}-\d{2}\.json$/;
+let backupTrovato = null, tBackup = null, bkErrore = "", bkUltimo = null;
+function scriviBackupAuto() {
+  if (backupTrovato) return; // installazione nuova: non sovrascrivo il vecchio backup finché non si decide
+  try {
+    fs.mkdirSync(CARTELLA_BK, { recursive: true });
+    const txt = JSON.stringify({ nexalia: VERSIONE, data: new Date().toISOString(), automatico: true, config }, null, 1);
+    fs.writeFileSync(path.join(CARTELLA_BK, "ultimo.json.tmp"), txt); fs.renameSync(path.join(CARTELLA_BK, "ultimo.json.tmp"), path.join(CARTELLA_BK, "ultimo.json"));
+    fs.writeFileSync(path.join(CARTELLA_BK, "nexalia-" + new Date().toISOString().slice(0, 10) + ".json"), txt);
+    for (const n of fs.readdirSync(CARTELLA_BK).filter((x) => RE_BK.test(x)).sort().slice(0, -7)) fs.unlinkSync(path.join(CARTELLA_BK, n));
+    bkErrore = ""; bkUltimo = new Date().toISOString();
+  } catch (e) { if (bkErrore !== e.message) log("Backup automatico non salvato:", e.message); bkErrore = e.message; }
+}
+function programmaBackup() { clearTimeout(tBackup); tBackup = setTimeout(scriviBackupAuto, 30000); }
+function elencoBackupAuto() {
+  try { return fs.readdirSync(CARTELLA_BK).filter((x) => RE_BK.test(x)).sort().reverse().map((n) => ({ file: n, giorno: n.slice(8, 18) })); } catch (e) { return []; }
+}
+function leggiBackupAuto(n) {
+  if (n !== "ultimo.json" && !RE_BK.test(n || "")) return null;
+  try { const b = JSON.parse(fs.readFileSync(path.join(CARTELLA_BK, n), "utf8")); return b && b.config ? b : null; } catch (e) { return null; }
+}
+const installazioneNuova = !fs.existsSync(FILE_CONFIG);
+if (installazioneNuova) { const b = leggiBackupAuto("ultimo.json"); if (b) backupTrovato = { data: b.data, versione: b.nexalia }; }
+
 function carica() {
   let c = {};
   try { c = JSON.parse(fs.readFileSync(FILE_CONFIG, "utf8")); } catch (e) {}
@@ -81,10 +108,35 @@ function salva() {
     fs.writeFileSync(FILE_CONFIG + ".tmp", JSON.stringify(config, null, 1));
     fs.renameSync(FILE_CONFIG + ".tmp", FILE_CONFIG);
   } catch (e) { log("Salvataggio fallito:", e.message); }
+  programmaBackup();
 }
 salva();
+setInterval(scriviBackupAuto, 24 * 3600e3); // una copia al giorno anche se non cambia nulla
 
 const completa = () => config.licenza.stato === "attiva";
+
+function applicaBackup(c, conLicenza) {
+  for (const k of CHIAVI_MODIFICABILI) if (k in c) config[k] = c[k];
+  if (c.antifurto_pin && c.antifurto_pin.hash) config.antifurto_pin = c.antifurto_pin;
+  if (conLicenza) { config.licenza = { ...config.licenza, ...c.licenza }; if (c.id_casa) config.id_casa = c.id_casa; }
+  salva(); inviaSSE("config", configPubblica());
+}
+
+// ---------------------------------------------------------------- PIN dell'antifurto di Nexalia
+// Serve quando la centrale non chiede un codice: senza PIN dalla plancia non si disinserisce.
+const pinAttivo = () => !!(config.antifurto_pin && config.antifurto_pin.hash);
+const centraleChiedeCodice = (id) => { const x = ha.stati[id]; return !!(x && x.attributes && x.attributes.code_format); };
+const pinServe = (srv, id) => pinAttivo() && !centraleChiedeCodice(id) && (srv === "alarm_disarm" || (!!config.antifurto_pin.inserire && /^alarm_arm_/.test(srv)));
+const hashPin = (pin, sale) => crypto.scryptSync(String(pin), sale, 32).toString("hex");
+const tentPin = { n: 0, finoA: 0 };
+function verificaPin(pin) {
+  if (Date.now() < tentPin.finoA) return { ok: false, errore: "Troppi tentativi sbagliati: riprova tra " + Math.ceil((tentPin.finoA - Date.now()) / 1000) + " secondi" };
+  const a = config.antifurto_pin || {};
+  const ok = /^\d{4,8}$/.test(String(pin || "")) && crypto.timingSafeEqual(Buffer.from(hashPin(pin, a.sale), "hex"), Buffer.from(a.hash, "hex"));
+  if (ok) { tentPin.n = 0; return { ok: true }; }
+  tentPin.n++; if (tentPin.n >= 5) { tentPin.finoA = Date.now() + 60000 * (tentPin.n - 4); annota({ tipo: "avviso", icona: "sicurezza", titolo: "PIN dell'antifurto sbagliato " + tentPin.n + " volte" }); }
+  return { ok: false, errore: "PIN sbagliato" };
+}
 
 // config inviata alla plancia: senza il token del tunnel
 function configPubblica() {
@@ -92,6 +144,8 @@ function configPubblica() {
   delete c.licenza.tunnel_token;
   delete c.id_casa;
   c.licenza.completa = completa();
+  const pn = c.antifurto_pin || {}; c.antifurto_pin = { attivo: !!pn.hash, inserire: !!pn.inserire };
+  if (backupTrovato) c.backup_trovato = backupTrovato;
   return c;
 }
 
@@ -738,8 +792,30 @@ async function api(req, res, p) {
   if (p === "/api/servizio" && req.method === "POST") {
     const b = await corpo(req);
     if (!/^[a-z_]+$/.test(b.dominio || "") || !/^[a-z0-9_]+$/.test(b.servizio || "")) return json(res, { ok: false, errore: "Servizio non valido" }, 400);
+    if (b.dominio === "alarm_control_panel" && pinServe(b.servizio, (b.dati || {}).entity_id)) return json(res, { ok: false, errore: "Serve il PIN dell'antifurto" }, 403);
     await servizio(b.dominio, b.servizio, b.dati || {});
     return json(res, { ok: true });
+  }
+  if (p === "/api/allarme" && req.method === "POST") {
+    const b = await corpo(req);
+    if (!/^alarm_control_panel\.[a-z0-9_]+$/.test(b.id || "") || !/^alarm_(disarm|arm_[a-z_]+)$/.test(b.servizio || "")) return json(res, { ok: false, errore: "Comando non valido" }, 400);
+    if (pinServe(b.servizio, b.id)) { const v = verificaPin(b.pin); if (!v.ok) return json(res, v, 403); }
+    const dati = { entity_id: b.id }; if (b.codice) dati.code = String(b.codice);
+    try { await servizio("alarm_control_panel", b.servizio, dati); } catch (e) { return json(res, { ok: false, errore: /code|codice/i.test(e.message) ? "Codice della centrale sbagliato" : e.message }, 400); }
+    return json(res, { ok: true });
+  }
+  if (p === "/api/allarme/pin" && req.method === "POST") {
+    if (!puoConfigurare(req)) return json(res, { ok: false, errore: "Solo l'amministratore della plancia" }, 403);
+    const b = await corpo(req);
+    if (pinAttivo()) { const v = verificaPin(b.vecchio); if (!v.ok) return json(res, { ok: false, errore: v.errore === "PIN sbagliato" ? "Il PIN attuale è sbagliato" : v.errore }, 403); }
+    if (b.nuovo === "" || b.nuovo === null) { delete config.antifurto_pin; salva(); inviaSSE("config", configPubblica()); return json(res, { ok: true, config: configPubblica() }); }
+    if (b.nuovo !== undefined) {
+      if (!/^\d{4,8}$/.test(String(b.nuovo))) return json(res, { ok: false, errore: "Il PIN deve avere da 4 a 8 cifre" }, 400);
+      const sale = crypto.randomBytes(16).toString("hex");
+      config.antifurto_pin = { sale, hash: hashPin(b.nuovo, sale), inserire: b.inserire !== undefined ? !!b.inserire : !!(config.antifurto_pin || {}).inserire };
+    } else if (b.inserire !== undefined && pinAttivo()) config.antifurto_pin.inserire = !!b.inserire;
+    salva(); inviaSSE("config", configPubblica());
+    return json(res, { ok: true, config: configPubblica() });
   }
   if (p === "/api/assist" && req.method === "POST") {
     const b = await corpo(req);
@@ -809,6 +885,7 @@ async function api(req, res, p) {
     if (b.azione === "ignora") { chiudiRichiesta(r.chiave); annota({ icona: r.icona, titolo: "Ok, lascio stare: " + r.titolo.charAt(0).toLowerCase() + r.titolo.slice(1) }); return json(res, { ok: true }); }
     const az = r.azioni[Number(b.azione)];
     if (!az || az.tipo !== "servizio") return json(res, { ok: false, errore: "Azione non valida" }, 400);
+    if (az.dominio === "alarm_control_panel" && pinServe(az.servizio, (az.dati || {}).entity_id)) return json(res, { ok: false, errore: "Serve il PIN dell'antifurto: usa il tastierino" }, 403);
     try { await servizio(az.dominio, az.servizio, az.dati); }
     catch (e) { return json(res, { ok: false, errore: /code|codice/i.test(e.message) ? "Serve il codice dell'antifurto: inseriscilo dalla sezione Sicurezza" : e.message }, 500); }
     chiudiRichiesta(r.chiave); annota({ tipo: "fatto", icona: r.icona, titolo: "Fatto su tua richiesta: " + az.etichetta.toLowerCase() });
@@ -897,9 +974,23 @@ async function api(req, res, p) {
     if (!completa()) return json(res, { ok: false, errore: "Il ripristino è incluso nella licenza completa" }, 403);
     const b = await corpo(req, 5e6);
     if (!b.config) return json(res, { ok: false, errore: "File di backup non valido" }, 400);
-    for (const k of CHIAVI_MODIFICABILI) if (k in b.config) config[k] = b.config[k];
-    salva(); inviaSSE("config", configPubblica());
+    applicaBackup(b.config, false);
     return json(res, { ok: true });
+  }
+  if (p === "/api/backup/auto" && req.method === "GET") return json(res, { ok: true, cartella: CARTELLA_BK, elenco: elencoBackupAuto(), ultimo: bkUltimo, errore: bkErrore, trovato: backupTrovato });
+  if (p === "/api/backup/auto" && req.method === "POST") {
+    if (!puoConfigurare(req)) return json(res, { ok: false, errore: "Solo l'amministratore della plancia" }, 403);
+    const b = await corpo(req);
+    if (b.azione === "ignora") { backupTrovato = null; scriviBackupAuto(); inviaSSE("config", configPubblica()); return json(res, { ok: true, config: configPubblica() }); }
+    const bk = leggiBackupAuto(b.file || "ultimo.json");
+    if (!bk) return json(res, { ok: false, errore: "Backup non trovato o rovinato" }, 404);
+    // dopo una reinstallazione riprendo anche la licenza (stessa casa, stesso codice)
+    const conLicenza = !completa() && bk.config.licenza && bk.config.licenza.stato === "attiva";
+    backupTrovato = null;
+    applicaBackup(bk.config, conLicenza);
+    if (conLicenza) verificaLicenza().then(() => inviaSSE("config", configPubblica())).catch(() => {});
+    annota({ tipo: "fatto", icona: "freccia", titolo: "Plancia ripristinata dal backup del " + new Date(bk.data).toLocaleDateString("it-IT") });
+    return json(res, { ok: true, config: configPubblica() });
   }
   if (p === "/api/licenza/attiva" && req.method === "POST") { const b = await corpo(req); const r = await attivaLicenza(b.codice); inviaSSE("config", configPubblica()); return json(res, r, r.ok ? 200 : 400); }
   if (p === "/api/licenza/disattiva" && req.method === "POST") { const r = await disattivaLicenza(); inviaSSE("config", configPubblica()); return json(res, r); }
