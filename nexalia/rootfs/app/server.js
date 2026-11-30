@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.18.7";
+const VERSIONE = "1.18.8";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -169,17 +169,41 @@ async function caricaRegistri() {
   inviaSSE("ricarica", {});
 }
 
+// Collegamento a Home Assistant: se si blocca (nessuna risposta, Home Assistant che si riavvia, proxy del Supervisor fermo)
+// si chiude e si riprova da solo, senza dover riavviare Nexalia.
+let haGen = 0, haTentativi = 0;
+function riprovaHA(gen, motivo) {
+  if (gen !== haGen) return; // questo collegamento è già stato sostituito
+  haGen++; ha.pronto = false;
+  for (const a of ha.attese.values()) a.ko(new Error("Collegamento chiuso"));
+  ha.attese.clear();
+  try { ha.ws && ha.ws.close(); } catch (e) {}
+  const attesa = Math.min(60000, 5000 * Math.max(1, haTentativi));
+  log(`Home Assistant scollegato (${motivo}), riprovo tra ${Math.round(attesa / 1000)} secondi`);
+  setTimeout(collegaHA, attesa);
+}
+setInterval(() => {
+  if (!ha.pronto) return;
+  const gen = haGen;
+  wsChiama({ type: "ping" }, 15000).catch(() => riprovaHA(gen, "nessuna risposta al controllo"));
+}, 30000);
 function collegaHA() {
   if (!TOKEN) { log("Manca il token di Home Assistant: la plancia non può leggere i dispositivi."); return; }
+  const gen = ++haGen; haTentativi++;
   let ws;
   try { ws = new WebSocket(HA_WS); } catch (e) { log("WebSocket:", e.message); return setTimeout(collegaHA, 5000); }
   ha.ws = ws; ha.pronto = false;
+  if (haTentativi > 1) log("Nuovo tentativo di collegamento a Home Assistant (" + haTentativi + ")");
+  const tAvvio = setTimeout(() => { if (gen === haGen && !ha.pronto) riprovaHA(gen, "nessuna risposta entro 20 secondi"); }, 20000);
   ws.onmessage = async (ev) => {
+    if (gen !== haGen) return;
     let m; try { m = JSON.parse(typeof ev.data === "string" ? ev.data : ev.data.toString()); } catch (e) { return; }
     const lista = Array.isArray(m) ? m : [m];
     for (const msg of lista) {
       if (msg.type === "auth_required") ws.send(JSON.stringify({ type: "auth", access_token: TOKEN }));
       else if (msg.type === "auth_ok") {
+        if (gen !== haGen) { try { ws.close(); } catch (e) {} return; }
+        clearTimeout(tAvvio); haTentativi = 0;
         ha.pronto = true; log("Collegato a Home Assistant", msg.ha_version || "");
         try {
           await wsChiama({ type: "subscribe_events", event_type: "state_changed" });
@@ -189,7 +213,7 @@ function collegaHA() {
           setTimeout(() => comandiRapidiVoce().catch(() => {}), 10000);
           setTimeout(() => aggiornaAllerteMeteo().catch(() => {}), 12000);
         } catch (e) { log("Iscrizione eventi fallita:", e.message); }
-      } else if (msg.type === "auth_invalid") { log("Token di Home Assistant rifiutato"); }
+      } else if (msg.type === "auth_invalid") { log("Token di Home Assistant rifiutato:", msg.message || ""); }
       else if (msg.type === "result") {
         const a = ha.attese.get(msg.id); if (!a) continue; ha.attese.delete(msg.id);
         msg.success ? a.ok(msg.result) : a.ko(new Error((msg.error && msg.error.message) || "Errore Home Assistant"));
@@ -205,14 +229,8 @@ function collegaHA() {
       }
     }
   };
-  ws.onclose = () => {
-    ha.pronto = false;
-    for (const a of ha.attese.values()) a.ko(new Error("Collegamento chiuso"));
-    ha.attese.clear();
-    log("Home Assistant scollegato, riprovo tra 5 secondi");
-    setTimeout(collegaHA, 5000);
-  };
-  ws.onerror = () => {};
+  ws.onclose = (ev) => { clearTimeout(tAvvio); riprovaHA(gen, "connessione chiusa" + (ev && ev.code ? " " + ev.code : "")); };
+  ws.onerror = (ev) => { if (gen === haGen) log("Errore di collegamento a Home Assistant:", (ev && (ev.message || (ev.error && ev.error.message))) || "sconosciuto"); };
 }
 
 // ---------------------------------------------------------------- agente

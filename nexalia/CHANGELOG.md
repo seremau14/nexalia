@@ -1,5 +1,10 @@
 # Novità
 
+## 1.18.8
+- Collegamento a Home Assistant più robusto. Se Home Assistant si riavvia o il collegamento resta bloccato senza rispondere, Nexalia se ne accorge entro 20-45 secondi e si ricollega da solo, senza doverla riavviare.
+- Prima in certi casi restava su "Mi sto collegando a Home Assistant…" e l'assistente rispondeva che Home Assistant non era collegato.
+- Il registro ora riporta ogni tentativo di collegamento e il motivo di ogni scollegamento.
+
 ## 1.18.7
 - Con più allerte meteo, il numero delle altre (per esempio "+3") sta dentro il riquadro dell'allerta invece che sotto: meteo e allerta restano alti uguali. Toccalo per vederle tutte.
 
