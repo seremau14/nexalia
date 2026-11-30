@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.18.8";
+const VERSIONE = "1.18.9";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -171,6 +171,9 @@ async function caricaRegistri() {
 
 // Collegamento a Home Assistant: se si blocca (nessuna risposta, Home Assistant che si riavvia, proxy del Supervisor fermo)
 // si chiude e si riprova da solo, senza dover riavviare Nexalia.
+// un errore imprevisto non deve mai spegnere la plancia: lo scriviamo nel registro e si continua
+process.on("unhandledRejection", (e) => { try { log("Errore non gestito:", (e && e.stack) || String(e)); } catch (er) {} });
+process.on("uncaughtException", (e) => { try { log("Eccezione non gestita:", (e && e.stack) || String(e)); } catch (er) {} });
 let haGen = 0, haTentativi = 0;
 function riprovaHA(gen, motivo) {
   if (gen !== haGen) return; // questo collegamento è già stato sostituito
@@ -230,7 +233,11 @@ function collegaHA() {
     }
   };
   ws.onclose = (ev) => { clearTimeout(tAvvio); riprovaHA(gen, "connessione chiusa" + (ev && ev.code ? " " + ev.code : "")); };
-  ws.onerror = (ev) => { if (gen === haGen) log("Errore di collegamento a Home Assistant:", (ev && (ev.message || (ev.error && ev.error.message))) || "sconosciuto"); };
+  ws.onerror = (ev) => {
+    if (gen !== haGen) return;
+    log("Errore di collegamento a Home Assistant:", (ev && (ev.message || (ev.error && ev.error.message))) || "sconosciuto");
+    if (!ha.pronto) { clearTimeout(tAvvio); riprovaHA(gen, "collegamento non riuscito"); }
+  };
 }
 
 // ---------------------------------------------------------------- agente
@@ -897,7 +904,7 @@ async function api(req, res, p) {
   if (p === "/api/licenza/attiva" && req.method === "POST") { const b = await corpo(req); const r = await attivaLicenza(b.codice); inviaSSE("config", configPubblica()); return json(res, r, r.ok ? 200 : 400); }
   if (p === "/api/licenza/disattiva" && req.method === "POST") { const r = await disattivaLicenza(); inviaSSE("config", configPubblica()); return json(res, r); }
   if (p === "/api/licenza/verifica" && req.method === "POST") { await verificaLicenza(); inviaSSE("config", configPubblica()); return json(res, { ok: true, config: configPubblica(), tunnel: tunnelStato }); }
-  if (p === "/api/aggiornamenti" && req.method === "POST") { await controllaAggiornamenti(); return json({ ok: true, aggiornamento }); }
+  if (p === "/api/aggiornamenti" && req.method === "POST") { await controllaAggiornamenti(); return json(res, { ok: true, aggiornamento }); }
   if (p === "/api/diario" && req.method === "DELETE") { diario.length = 0; return json(res, { ok: true }); }
   return json(res, { ok: false, errore: "Non trovato" }, 404);
 }

@@ -1,5 +1,11 @@
 # Novità
 
+## 1.18.9
+- Corretto il pulsante "Cerca aggiornamenti" nelle impostazioni, che dava sempre errore.
+- Plancia predefinita: attivando "Nexalia come schermata iniziale per tutti" si aggiorna anche la scelta fatta nel profilo dell'utente che la attiva. Prima quella scelta, se presente, aveva la precedenza e Nexalia non partiva.
+- Collegamento a Home Assistant: se il collegamento non riesce, Nexalia riprova subito invece di aspettare 20 secondi.
+- Un errore imprevisto non ferma più la plancia: viene scritto nel registro e Nexalia continua a funzionare.
+
 ## 1.18.8
 - Collegamento a Home Assistant più robusto. Se Home Assistant si riavvia o il collegamento resta bloccato senza rispondere, Nexalia se ne accorge entro 20-45 secondi e si ricollega da solo, senza doverla riavviare.
 - Prima in certi casi restava su "Mi sto collegando a Home Assistant…" e l'assistente rispondeva che Home Assistant non era collegato.

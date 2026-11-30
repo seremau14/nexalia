@@ -1041,6 +1041,12 @@ document.addEventListener("click", async (ev) => {
     const acceso = predefinita === "si";
     const nuovo = { ...s }; if (acceso) delete nuovo.default_panel; else nuovo.default_panel = pannelloNx();
     await h.callWS({ type: "frontend/set_system_data", key: "core", value: nuovo });
+    // la scelta fatta nel profilo dell'utente vince su quella per tutti: la allineiamo per chi sta usando la plancia
+    try {
+      const u = (await h.callWS({ type: "frontend/get_user_data", key: "core" })).value || {};
+      if (!acceso && u.default_panel && u.default_panel !== pannelloNx()) await h.callWS({ type: "frontend/set_user_data", key: "core", value: { ...u, default_panel: pannelloNx() } });
+      if (acceso && u.default_panel === pannelloNx()) { const v = { ...u }; delete v.default_panel; await h.callWS({ type: "frontend/set_user_data", key: "core", value: v }); }
+    } catch (e) {}
     predefinita = acceso ? "no" : "si"; avviso(acceso ? "Schermata iniziale: dashboard di Home Assistant" : "Nexalia è la schermata iniziale per tutti", "ok");
   } catch (e) { avviso("Serve un utente amministratore di Home Assistant", "err"); }
   disegna();
