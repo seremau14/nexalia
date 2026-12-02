@@ -388,9 +388,12 @@ function applicaGenerali() {
   const g = S.cfg.generali || {}, c = (S.cfg.widget || {}).compatte || "auto";
   document.body.classList.toggle("barra-libera", g.intestazione_fissa === false);
   document.body.classList.toggle("icone-grigie", !!g.icone_grigie);
-  const chiaro = g.tema === "chiaro" || (g.tema === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches);
+  const t = g.tema || "scuro", vetro = /^vetro-/.test(t) ? t.slice(6) : "";
+  const chiaro = t === "chiaro" || vetro === "chiaro" || (t === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches);
   document.body.classList.toggle("chiaro", chiaro);
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = chiaro ? "#F2F4F7" : "#0B0F14";
+  document.body.classList.toggle("vetro", !!vetro);
+  for (const v of ["aurora", "notte", "tramonto", "smeraldo", "grafite", "chiaro"]) document.body.classList.toggle("vetro-" + v, vetro === v);
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = { notte: "#050816", tramonto: "#140810", smeraldo: "#04100f", grafite: "#0c0e12", aurora: "#070b18", chiaro: "#eef2f8" }[vetro] || (chiaro ? "#F2F4F7" : "#0B0F14");
   document.body.classList.toggle("compatte", c === "sempre");
   document.body.classList.toggle("compatte-auto", c === "auto");
   migraHome();
@@ -476,7 +479,7 @@ pannelli = function () {
     <label class="campo" style="margin-top:10px">Utente amministratore<span>Vuoto = le impostazioni le vedono tutti. Se scrivi un utente di Home Assistant, solo lui vede e cambia le impostazioni.${u.nome ? ` Tu sei: <b>${esc(u.nome)}</b>` : ""}</span><input type="text" id="edAdmin" maxlength="60" value="${esc(g.admin || "")}" placeholder="${esc(u.nome || "nome utente")}" autocomplete="off"></label>
     <div class="riga" style="margin-top:12px"><button class="btn p" data-nx-salva-generali>Salva</button></div>
     <div class="gruppo">Schermo</div>
-    <div class="voce-imp"><div><b>Tema</b><small>Automatico segue il telefono o il computer (chiaro di giorno, scuro di sera, se l'hai impostato)</small></div><div class="scelte">${[["scuro", "Scuro"], ["chiaro", "Chiaro"], ["auto", "Automatico"]].map(([k, n]) => `<button class="${(g.tema || "scuro") === k ? "on" : ""}" data-nx-set="generali.tema" data-v="${k}">${n}</button>`).join("")}</div></div>
+    <div class="voce-imp" style="flex-wrap:wrap"><div><b>Tema</b><small>Automatico segue il telefono o il computer (chiaro di giorno, scuro di sera, se l'hai impostato). I temi Vetro hanno riquadri trasparenti e sfondo sfumato.</small></div><div class="scelte" style="flex-wrap:wrap">${[["scuro", "Scuro"], ["chiaro", "Chiaro"], ["auto", "Automatico"], ["vetro-aurora", "Vetro Aurora"], ["vetro-notte", "Vetro Notte blu"], ["vetro-tramonto", "Vetro Tramonto"], ["vetro-smeraldo", "Vetro Smeraldo"], ["vetro-grafite", "Vetro Grafite"], ["vetro-chiaro", "Vetro Chiaro"]].map(([k, n]) => `<button class="${(g.tema || "scuro") === k ? "on" : ""}" data-nx-set="generali.tema" data-v="${k}">${n}</button>`).join("")}</div></div>
     ${interruttore(localStorage.getItem("nx_chiosco") === "1", "data-nx-chiosco", "Modo chiosco", "La plancia a tutto schermo, senza la barra laterale di Home Assistant. Vale solo su questo apparecchio.")}
     ${interruttore(g.intestazione_fissa !== false, 'data-nx-tg="generali.intestazione_fissa"', "Intestazione fissa", "La barra con le sezioni resta in alto quando scorri")}
     ${interruttore(!g.icone_grigie, 'data-nx-tg="generali.icone_grigie" data-inverti', "Icone colorate", "Ogni tipo di cosa ha il suo colore in tutta la plancia (luci gialle, clima verde acqua, sicurezza rossa…). Spenta, tutte grigie")}
