@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.18.12";
+const VERSIONE = "1.19.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -29,7 +29,13 @@ function adesso() {
   const g = new Date(data + "T12:00:00Z").getUTCDay(); // 0 = domenica
   return { data, hhmm: orario.slice(0, 5), hms: orario.slice(0, 8), giorno: g };
 }
-const log = (...a) => console.log(adesso().hms, ...a);
+const LOG_RECENTI = [];
+const log = (...a) => {
+  console.log(adesso().hms, ...a);
+  try { LOG_RECENTI.push(adesso().hms + " " + a.map((x) => (typeof x === "string" ? x : x instanceof Error ? x.message : JSON.stringify(x))).join(" ").slice(0, 400)); if (LOG_RECENTI.length > 150) LOG_RECENTI.shift(); } catch (e) {}
+};
+const AVVIO = Date.now();
+const statHA = { scollegamenti: 0, ultimo: "", versione: "" };
 
 // ---------------------------------------------------------------- configurazione salvata
 const CONFIG_BASE = {
@@ -110,6 +116,8 @@ function salva() {
   } catch (e) { log("Salvataggio fallito:", e.message); }
   programmaBackup();
 }
+// novità: ricordo da che versione si è aggiornato, per mostrare cosa c'è di nuovo
+if (config.ultima_versione !== VERSIONE) { config.versione_vecchia = config.ultima_versione || (installazioneNuova ? "" : "1.18.10"); config.ultima_versione = VERSIONE; }
 salva();
 setInterval(scriviBackupAuto, 24 * 3600e3); // una copia al giorno anche se non cambia nulla
 
@@ -236,6 +244,7 @@ function riprovaHA(gen, motivo) {
   ha.attese.clear();
   try { ha.ws && ha.ws.close(); } catch (e) {}
   const attesa = Math.min(60000, 5000 * Math.max(1, haTentativi));
+  statHA.scollegamenti++; statHA.ultimo = adesso().hms + " " + motivo;
   log(`Home Assistant scollegato (${motivo}), riprovo tra ${Math.round(attesa / 1000)} secondi`);
   setTimeout(collegaHA, attesa);
 }
@@ -261,7 +270,7 @@ function collegaHA() {
       else if (msg.type === "auth_ok") {
         if (gen !== haGen) { try { ws.close(); } catch (e) {} return; }
         clearTimeout(tAvvio); haTentativi = 0;
-        ha.pronto = true; log("Collegato a Home Assistant", msg.ha_version || "");
+        ha.pronto = true; statHA.versione = msg.ha_version || ""; log("Collegato a Home Assistant", msg.ha_version || "");
         try {
           await wsChiama({ type: "subscribe_events", event_type: "state_changed" });
           for (const e of ["area_registry_updated", "entity_registry_updated", "device_registry_updated"]) await wsChiama({ type: "subscribe_events", event_type: e });
@@ -976,6 +985,21 @@ async function api(req, res, p) {
     if (!b.config) return json(res, { ok: false, errore: "File di backup non valido" }, 400);
     applicaBackup(b.config, false);
     return json(res, { ok: true });
+  }
+  if (p === "/api/diagnosi" && req.method === "GET") {
+    if (!puoConfigurare(req)) return json(res, { ok: false, errore: "Solo l'amministratore della plancia" }, 403);
+    const l = config.licenza || {}, cod = String(l.codice || "");
+    const dom = {}; for (const id of Object.keys(ha.stati)) { const d = id.split(".")[0]; dom[d] = (dom[d] || 0) + 1; }
+    const nd = Object.values(ha.stati).filter((x) => x.state === "unavailable").length;
+    return json(res, { ok: true, diagnosi: {
+      nexalia: VERSIONE, node: process.version, acceso_da_min: Math.round((Date.now() - AVVIO) / 60000), memoria_mb: Math.round(process.memoryUsage().rss / 1048576),
+      ha: { versione: statHA.versione, collegato: ha.pronto, scollegamenti: statHA.scollegamenti, ultimo_scollegamento: statHA.ultimo },
+      licenza: { stato: l.stato, codice: cod ? cod.replace(/^(.{4}).*(.{4})$/, "$1…$2") : "", scadenza: l.scadenza || null, fuori_casa: !!l.indirizzo, messaggio: l.messaggio || "" },
+      entita: Object.keys(ha.stati).length, non_disponibili: nd, domini: dom, aree: (ha.aree || []).length,
+      backup: { cartella: CARTELLA_BK, ultimo: bkUltimo, errore: bkErrore },
+      tema: (config.generali || {}).tema || "scuro", antifurto_pin: pinAttivo(),
+      registro: LOG_RECENTI.slice(-60),
+    } });
   }
   if (p === "/api/backup/auto" && req.method === "GET") return json(res, { ok: true, cartella: CARTELLA_BK, elenco: elencoBackupAuto(), ultimo: bkUltimo, errore: bkErrore, trovato: backupTrovato });
   if (p === "/api/backup/auto" && req.method === "POST") {

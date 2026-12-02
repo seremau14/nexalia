@@ -1,5 +1,10 @@
 # Novità
 
+## 1.19.0
+- **Novità**: dopo ogni aggiornamento Nexalia mostra una finestra con le funzioni nuove, spiegate con un'immagine. Le ritrovi sempre in Impostazioni › Novità.
+- **Icone personalizzate**: una libreria di oltre 80 icone divise per categoria (luci, clima, elettrodomestici, media, sicurezza, casa ed esterno), con la ricerca. Tieni premuta una tessera per cambiare l'icona di quel dispositivo.
+- **Diagnosi con un tocco**: in Impostazioni › Diagnosi Nexalia controlla collegamento, licenza, plancia predefinita e permessi e prepara un rapporto da copiare, scaricare o inviare all'assistenza via email.
+
 ## 1.18.12
 - **Nuovi temi Vetro**: in Impostazioni › Generali › Tema, oltre a Scuro, Chiaro e Automatico, ci sono sei temi con riquadri trasparenti e sfondo sfumato: Vetro Aurora, Notte blu, Tramonto, Smeraldo, Grafite e Chiaro.
 

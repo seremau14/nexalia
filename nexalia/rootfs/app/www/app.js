@@ -343,7 +343,7 @@ function vStanze() {
 }
 const visibileStanza = (id) => st(id) && !(S.cfg.nascoste || []).includes(id);
 
-function finestra(html) { const f = $("#finestra"); $(".pannello", f).innerHTML = html; f.hidden = false; const p = $(".pannello input,.pannello button", f); if (p) p.focus(); }
+function finestra(html) { const f = $("#finestra"); f.classList.remove("nov-fin"); $(".pannello", f).innerHTML = html; f.hidden = false; const p = $(".pannello input,.pannello button", f); if (p) p.focus(); }
 function chiudiFinestra() { $("#finestra").hidden = true; disegna(); }
 
 function gestisciStanze() {
@@ -662,11 +662,11 @@ function pannelli() {
     const mod = Object.keys(pers).filter((id) => st(id));
     const sel = entSel && st(entSel) ? entSel : null, ps = sel ? pers[sel] || {} : {};
     const icSel = entIcona !== null ? entIcona : ps.icona || "";
-    return `<p class="mut">Rinomina un dispositivo, cambiagli l'icona o di' a Nexalia cos'è davvero (es. una presa che accende una lampada diventa "Luce"). Vale solo nella plancia: in Home Assistant non cambia niente.</p>
+    return `<p class="mut">Rinomina un dispositivo, cambiagli l'icona (anche tenendo premuta la sua tessera) o di' a Nexalia cos'è davvero (es. una presa che accende una lampada diventa "Luce"). Vale solo nella plancia: in Home Assistant non cambia niente.</p>
     ${sel ? `<div class="ed-box"><div class="tit"><b>${esc(nomeE(sel))}</b><small class="dim">${esc(sel)}</small></div>
       <label class="campo">Nome nella plancia<input type="text" id="entNome" maxlength="40" value="${esc(ps.nome || "")}" placeholder="${esc(nomeOriginale(sel))}"></label>
       <label class="campo" style="margin-top:10px">È un…<select id="entGruppo">${Object.entries(GRUPPI_FORZATI).map(([k, n]) => `<option value="${k}" ${(ps.gruppo || "") === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-      <div class="gruppo">Icona</div><div class="icone-sel"><button class="${!icSel ? "on" : ""}" data-ent-icona="" aria-label="Automatica">Auto</button>${["luci", "presa", "tapparelle", "clima", "ventola", "media", "telecamere", "porte", "finestra", "energia", "goccia", "robot", "lucchetto", "sensore", "casa", "stella"].map((k) => `<button class="${icSel === k ? "on" : ""}" data-ent-icona="${k}" aria-label="Icona ${k}">${ico(k)}</button>`).join("")}</div>
+      <div class="gruppo">Icona</div>${pickerIcone(icSel, "data-ent-icona", true)}
       <div class="riga" style="margin-top:14px"><button class="btn p" data-salva-ent>Salva</button><button class="btn" data-annulla-ent>Annulla</button><span class="spazio"></span>${pers[sel] ? `<button class="btn r pic" data-reset-ent="${sel}">Ripristina originale</button>` : ""}</div></div>` : ""}
     <label class="campo" style="margin-top:12px">Cerca un dispositivo da modificare<input type="text" id="cercaEnt" value="${esc(cercaEnt)}" placeholder="Es. presa, luce, echo" autocomplete="off"></label>
     <div id="risEnt">${lista.length ? `<div class="lista-sel">${lista.map((id) => `<label data-ent="${id}">${ico(iconaE(id), "s")}<span>${esc(nomeE(id))}</span><small>${esc(id)}</small></label>`).join("")}</div>` : q ? '<p class="dim">Nessun dispositivo trovato.</p>' : ""}</div>
@@ -843,7 +843,7 @@ document.addEventListener("click", async (ev) => {
   if (d.pannello) { pannello = d.pannello; localStorage.setItem("nx_pannello", pannello); entSel = null; return disegna(); }
   if (d.catEd) { catEd = d.catEd; return disegna(); }
   if (d.ent && !d.az) { entSel = d.ent; entIcona = null; cercaEnt = ""; pannello = "entita"; disegna(); const x = document.getElementById("entNome"); if (x) x.focus(); return; }
-  if (d.entIcona !== undefined) { entIcona = d.entIcona; t.parentElement.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === t)); return; }
+  if (d.entIcona !== undefined) { entIcona = d.entIcona; (t.closest(".lib-icone") || t.parentElement).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === t)); return; }
   if (d.salvaEnt !== undefined) {
     const p = { ...(S.cfg.personalizza || {}) }, nome = $("#entNome").value.trim(), gruppo = $("#entGruppo").value, icona = entIcona !== null ? entIcona : (p[entSel] || {}).icona || "";
     const v = {}; if (nome) v.nome = nome.slice(0, 40); if (gruppo) v.gruppo = gruppo; if (icona) v.icona = icona;

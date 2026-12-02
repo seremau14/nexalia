@@ -1807,3 +1807,199 @@ document.addEventListener("click", async (ev) => {
   try { const r = await api("api/backup/auto", { metodo: "POST", corpo }); $("#finestra").hidden = true; S.cfg = r.config; avviso(corpo.azione === "ignora" ? "Ok, si parte da zero" : "Plancia ripristinata", "ok"); return carica(); }
   catch (e) { avviso(e.message, "err"); t.disabled = false; }
 });
+
+// ================================================================== Icone personalizzate: libreria per ogni dispositivo
+Object.assign(IC, {
+  piantana: "M9 3h6l2 7H7zM12 10v10M8 21h8",
+  striscia_led: "M2 9h20v6H2zM6 9v6M10 9v6M14 9v6M18 9v6",
+  applique: "M8 4h8l-2 6h-4zM12 10v4M8 18a4 4 0 0 1 8 0",
+  lampadario: "M12 2v4M5 10h14M7 10l-2 6h4zM17 10l-2 6h4zM12 6l-2 4h4z",
+  lampada_scrivania: "M5 21h8M9 21v-6l7-5M16 10l-3-4 3-3 4 3zM9 15l-2-2",
+  candela: "M10 10h4v11h-4zM12 5c1 1 1.5 2 0 3.5-1.5-1.5-1-2.5 0-3.5z",
+  condizionatore: "M3 5h18v8H3zM6 9h12M7 17c0 1.5 1 2.5 1 4M12 17v4M17 17c0 1.5-1 2.5-1 4",
+  termosifone: "M5 6v13M9 6v13M13 6v13M17 6v13M3 17h18M3 8h18",
+  caldaia: "M6 2h12v20H6zM9 6h6M12 18c-1.4 0-2.4-1-2.4-2.4 0-1.5 2.4-4 2.4-4s2.4 2.5 2.4 4c0 1.4-1 2.4-2.4 2.4z",
+  deumidificatore: "M7 3h10v18H7zM10 7h4M12 11c1.5 2 2 3 2 4a2 2 0 0 1-4 0c0-1 .5-2 2-4z",
+  caminetto: "M2 4h20v3H2zM4 7v14h16V7M8 21v-6h8v6M12 13c-1.2 0-2-.8-2-2 0-1.5 2-3.5 2-3.5s2 2 2 3.5c0 1.2-.8 2-2 2z",
+  frigo: "M6 2h12v20H6zM6 10h12M9 5v2M9 13v3",
+  forno: "M3 4h18v16H3zM3 8h18M7 12h10v5H7zM7 6h.01M11 6h.01",
+  microonde: "M2 5h20v14H2zM5 8h11v8H5zM19 9v.01M19 13v.01",
+  lavastoviglie: "M5 2h14v20H5zM5 6h14M8 4h.01M12 14m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
+  asciugatrice: "M5 2h14v20H5zM5 6h14M8 4h.01M12 14m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0",
+  caffe: "M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2",
+  tv: "M3 5h18v12H3zM8 21h8M12 17v4",
+  altoparlante: "M6 2h12v20H6zM12 14m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 6h.01",
+  console: "M6 9h12a4 4 0 0 1 0 8c-1.5 0-2.5-1-3-2H9c-.5 1-1.5 2-3 2a4 4 0 0 1 0-8zM8 11v4M6 13h4M15 12h.01M18 14h.01",
+  wifi: "M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a14 14 0 0 1 20 0M12 20h.01",
+  telefono: "M7 2h10v20H7zM11 18h2",
+  tablet: "M4 3h16v18H4zM11 18h2",
+  server: "M3 4h18v6H3zM3 14h18v6H3zM7 7h.01M7 17h.01",
+  garage: "M3 21V9l9-6 9 6v12M7 21v-8h10v8M7 16h10",
+  citofono: "M7 2h10v20H7zM12 7m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M10 13h4M10 16h4",
+  sirena: "M7 18v-6a5 5 0 0 1 10 0v6M5 21h14M5 18h14M12 2v2M4.2 5.2l1.4 1.4M19.8 5.2l-1.4 1.4",
+  irrigazione: "M12 21v-6M8 21h8M12 15L6 9M12 15l6-6M12 15V7M5 6h.01M19 6h.01M12 4h.01",
+  tenda: "M3 3h18M5 3v18c2-3 4-3 5 0V3M19 3v18c-2-3-4-3-5 0V3",
+  tenda_sole: "M2 10l10-7 10 7zM12 10v11M8 21h8",
+  doccia: "M4 21V8a4 4 0 0 1 8 0M12 8h6l-1 3h-4zM14 15v.01M16 17v.01M18 15v.01M15 19v.01M17 21v.01",
+  ricarica_auto: "M6 3h8v18H6zM4 21h12M10 8l-1.5 3h3L10 14M14 9h2a2 2 0 0 1 2 2v5a1 1 0 0 0 2 0V8l-2-2",
+  bici: "M5.5 17.5m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M18.5 17.5m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M5.5 17.5L9 9h6l3.5 8.5M12 17.5L9 9M14 6h2",
+  acquario: "M3 6h18v14H3zM3 10h18M8 15c2-2 4-2 6 0-2 2-4 2-6 0zM14 15l2-1.5v3z",
+  culla: "M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM8 20v2M16 20v2M4 10a8 8 0 0 1 8-6",
+  interruttore: "M7 2h10v20H7zM10 6h4v12h-4zM10 12h4",
+  luna: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
+});
+document.getElementById("icone").innerHTML = Object.entries(IC).map(([k, d]) => `<symbol id="i-${k}" viewBox="0 0 24 24"><path d="${d}"/></symbol>`).join("");
+const LIB_ICONE = [
+  ["Luci", [["luci", "Lampadina"], ["piantana", "Piantana"], ["lampadario", "Lampadario"], ["applique", "Applique"], ["lampada_scrivania", "Lampada da scrivania"], ["striscia_led", "Striscia LED"], ["candela", "Candela atmosfera"], ["stella", "Decorazione"], ["interruttore", "Interruttore"], ["presa", "Presa"]]],
+  ["Clima", [["clima", "Termostato"], ["condizionatore", "Condizionatore"], ["termosifone", "Termosifone"], ["caldaia", "Caldaia"], ["caminetto", "Caminetto"], ["ventola", "Ventilatore"], ["deumidificatore", "Deumidificatore"], ["termometro", "Temperatura"], ["goccia", "Umidità"], ["neve", "Freddo"], ["caldo", "Caldo"]]],
+  ["Elettrodomestici", [["lavatrice", "Lavatrice"], ["asciugatrice", "Asciugatrice"], ["lavastoviglie", "Lavastoviglie"], ["frigo", "Frigorifero"], ["forno", "Forno"], ["microonde", "Microonde"], ["fornello", "Piano cottura"], ["caffe", "Macchina del caffè"], ["robot", "Robot aspirapolvere"], ["rubinetto", "Rubinetto"]]],
+  ["Media e tecnologia", [["tv", "TV"], ["media", "Lettore multimediale"], ["altoparlante", "Altoparlante"], ["musica", "Musica"], ["radio", "Radio"], ["console", "Console"], ["computer", "Computer"], ["tablet", "Tablet"], ["telefono", "Telefono"], ["stampante", "Stampante"], ["wifi", "Wi-Fi"], ["server", "Server / NAS"], ["rete", "Rete"]]],
+  ["Sicurezza e accessi", [["sicurezza", "Antifurto"], ["sirena", "Sirena"], ["telecamere", "Telecamera"], ["campanello", "Campanello"], ["citofono", "Citofono"], ["lucchetto", "Serratura"], ["porte", "Porta"], ["garage", "Garage"], ["cancello", "Cancello"], ["finestra", "Finestra"], ["tapparelle", "Tapparella"], ["tenda", "Tenda"], ["movimento", "Movimento"], ["fumo", "Fumo"], ["allagamento", "Allagamento"]]],
+  ["Casa ed esterno", [["casa", "Casa"], ["divano", "Soggiorno"], ["letto", "Camera"], ["culla", "Cameretta"], ["bagno", "Bagno"], ["doccia", "Doccia"], ["pianta", "Pianta"], ["albero", "Giardino"], ["irrigazione", "Irrigazione"], ["tenda_sole", "Tenda da sole"], ["piscina", "Piscina"], ["acquario", "Acquario"], ["zampa", "Animali"], ["auto", "Auto"], ["ricarica_auto", "Ricarica auto"], ["bici", "Bici"]]],
+  ["Energia e altro", [["energia", "Energia"], ["solare", "Fotovoltaico"], ["batteria", "Batteria"], ["ups", "UPS"], ["sensore", "Sensore"], ["orologio", "Orologio"], ["calendario", "Calendario"], ["luna", "Notte"], ["cuore", "Preferito"], ["sport", "Sport"], ["cubo", "Altro"]]],
+].map(([c, l]) => [c, l.filter(([k]) => IC[k])]);
+function pickerIcone(sel, attr, auto) {
+  return `<label class="campo" style="margin:4px 0 10px"><input type="search" placeholder="Cerca un'icona (es. TV, forno, garage)" data-nx-cerca-icona autocomplete="off"></label>
+  <div class="lib-icone">${auto ? `<div class="icone-sel" style="margin-bottom:10px"><button type="button" class="${!sel ? "on" : ""}" ${attr}="" aria-label="Automatica" data-n="automatica">Auto</button></div>` : ""}
+  ${LIB_ICONE.map(([c, l]) => `<div class="lib-cat"><div class="gruppo">${c}</div><div class="icone-sel">${l.map(([k, n]) => `<button type="button" class="${sel === k ? "on" : ""}" ${attr}="${k}" aria-label="${esc(n)}" title="${esc(n)}" data-n="${esc(n.toLowerCase())}">${ico(k)}</button>`).join("")}</div></div>`).join("")}</div>`;
+}
+document.addEventListener("input", (ev) => {
+  const t = ev.target.closest("[data-nx-cerca-icona]"); if (!t) return;
+  const q = t.value.trim().toLowerCase(), box = t.closest(".pannello, .ed-box, .ed-corpo, body").querySelector(".lib-icone"); if (!box) return;
+  box.querySelectorAll(".lib-cat").forEach((cat) => { let n = 0; cat.querySelectorAll("button").forEach((b) => { const ok = !q || b.dataset.n.includes(q); b.hidden = !ok; if (ok) n++; }); cat.hidden = !n; });
+});
+// tocco lungo su una tessera: cambia l'icona di quel dispositivo
+let tLungo = null, lungoXY = null, lungoFatto = 0;
+document.addEventListener("pointerdown", (ev) => {
+  const t = ev.target.closest(".tess[data-id]"); if (!t || S.configuratore === false || ev.target.closest("input,.tg,[data-nx-pref],[data-nx-nascondi],button.mini")) return;
+  lungoXY = [ev.clientX, ev.clientY]; clearTimeout(tLungo);
+  tLungo = setTimeout(() => { lungoFatto = Date.now(); finestraIcona(t.dataset.id); }, 650);
+}, true);
+["pointerup", "pointercancel", "scroll"].forEach((e) => document.addEventListener(e, () => clearTimeout(tLungo), true));
+document.addEventListener("pointermove", (ev) => { if (lungoXY && Math.hypot(ev.clientX - lungoXY[0], ev.clientY - lungoXY[1]) > 10) clearTimeout(tLungo); }, true);
+document.addEventListener("click", (ev) => { if (Date.now() - lungoFatto < 900 && ev.target.closest(".tess[data-id]")) { ev.preventDefault(); ev.stopPropagation(); } }, true);
+document.addEventListener("contextmenu", (ev) => { if (ev.target.closest(".tess[data-id]") && Date.now() - lungoFatto < 900) ev.preventDefault(); });
+function finestraIcona(id) {
+  if (!st(id)) return;
+  finestra(`<div class="tit"><h2>Icona di ${esc(nomeE(id))}</h2><button class="btn pic" data-chiudi aria-label="Chiudi">${ico("chiudi", "s")}</button></div>
+    <p class="mut" style="margin-top:0">Scegli come vuoi vedere questo dispositivo in tutta la plancia. "Auto" usa l'icona scelta da Nexalia.</p>
+    ${pickerIcone(pers(id).icona || "", `data-nx-ic-tess="${esc(id)}" data-v`, true)}`);
+}
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-nx-ic-tess]"); if (!b) return;
+  const id = b.dataset.nxIcTess, k = b.dataset.v || "", p = { ...(S.cfg.personalizza || {}) }, v = { ...(p[id] || {}) };
+  if (k) v.icona = k; else delete v.icona;
+  if (Object.keys(v).length) p[id] = v; else delete p[id];
+  try { await salvaCfg({ personalizza: p }); $("#finestra").hidden = true; avviso("Icona cambiata", "ok"); disegna(); } catch (e) { avviso(e.message, "err"); }
+});
+
+// ================================================================== Diagnosi con un tocco
+const ERRORI_JS = [];
+window.addEventListener("error", (e) => { ERRORI_JS.push(new Date().toLocaleTimeString("it-IT") + " " + (e.message || "errore") + (e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : "")); if (ERRORI_JS.length > 20) ERRORI_JS.shift(); });
+window.addEventListener("unhandledrejection", (e) => { ERRORI_JS.push(new Date().toLocaleTimeString("it-IT") + " " + ((e.reason && e.reason.message) || String(e.reason))); if (ERRORI_JS.length > 20) ERRORI_JS.shift(); });
+let diagRapporto = null;
+async function creaDiagnosi() {
+  const r = (await api("api/diagnosi")).diagnosi, h = haPadre(), pn = pannelloNx();
+  let sys = null, usr = null;
+  try { sys = (await h.callWS({ type: "frontend/get_system_data", key: "core" })).value || {}; } catch (e) {}
+  try { usr = (await h.callWS({ type: "frontend/get_user_data", key: "core" })).value || {}; } catch (e) {}
+  const admin = h && h.user ? !!h.user.is_admin : null;
+  const pred = sys ? sys.default_panel === pn : null, predUtente = usr ? usr.default_panel || "" : null;
+  const controlli = [
+    [r.ha.collegato, "Collegamento a Home Assistant", r.ha.collegato ? "Collegato" + (r.ha.versione ? " (" + r.ha.versione + ")" : "") : "Non collegato"],
+    [r.ha.scollegamenti < 5, "Stabilità del collegamento", r.ha.scollegamenti ? r.ha.scollegamenti + " scollegamenti da quando è accesa" + (r.ha.ultimo_scollegamento ? ", l'ultimo: " + r.ha.ultimo_scollegamento : "") : "Nessuno scollegamento"],
+    [!S.aggiornamento, "Versione", "Nexalia " + r.nexalia + (S.aggiornamento ? " · disponibile la " + S.aggiornamento.versione : " · aggiornata")],
+    [r.licenza.stato === "attiva" || r.licenza.stato === "gratuita", "Licenza", { attiva: "Attiva", gratuita: "Versione gratuita", scaduta: "Scaduta", non_valida: "Non valida" }[r.licenza.stato] || r.licenza.stato],
+    [admin !== false, "Utente amministratore", admin === null ? "Non verificabile" : admin ? "Sì" : "No: alcune impostazioni non si possono salvare"],
+    [pred !== false, "Nexalia plancia predefinita", pred === null ? "Non verificabile" : pred ? "Sì, per tutti" : "No"],
+    [!(predUtente && predUtente !== pn), "Plancia scelta nel profilo", predUtente === null ? "Non verificabile" : predUtente && predUtente !== pn ? "Il profilo usa " + predUtente + " (vince sulla scelta per tutti)" : "Automatica"],
+    [r.non_disponibili < 10, "Dispositivi non disponibili", r.non_disponibili + " su " + r.entita],
+    [!r.backup.errore, "Backup automatico", r.backup.errore ? "Errore: " + r.backup.errore : r.backup.ultimo ? "Ultimo: " + new Date(r.backup.ultimo).toLocaleString("it-IT") : "In attesa del primo"],
+    [!ERRORI_JS.length, "Errori nella pagina", ERRORI_JS.length ? ERRORI_JS.length + " errori" : "Nessuno"],
+  ];
+  const testo = [
+    "RAPPORTO DIAGNOSI NEXALIA", "Creato: " + new Date().toLocaleString("it-IT"), "",
+    ...controlli.map(([ok, n, v]) => (ok ? "[OK] " : "[!!] ") + n + ": " + v), "",
+    "Nexalia " + r.nexalia + " · Node " + r.node + " · acceso da " + r.acceso_da_min + " min · memoria " + r.memoria_mb + " MB",
+    "Home Assistant " + (r.ha.versione || "?") + " · entità " + r.entita + " · aree " + r.aree,
+    "Licenza: " + r.licenza.stato + (r.licenza.codice ? " (" + r.licenza.codice + ")" : "") + (r.licenza.scadenza ? " · scade " + new Date(r.licenza.scadenza).toLocaleDateString("it-IT") : "") + " · fuori casa: " + (r.licenza.fuori_casa ? "sì" : "no") + (r.licenza.messaggio ? " · " + r.licenza.messaggio : ""),
+    "Tema: " + r.tema + " · PIN antifurto: " + (r.antifurto_pin ? "sì" : "no") + " · pannello: " + pn,
+    "Apparecchio: " + navigator.userAgent, "Schermo: " + screen.width + "×" + screen.height + " · finestra " + innerWidth + "×" + innerHeight + " · " + (matchMedia("(display-mode: standalone)").matches ? "app" : "browser"),
+    "", "ERRORI DELLA PAGINA:", ...(ERRORI_JS.length ? ERRORI_JS : ["nessuno"]),
+    "", "REGISTRO DI NEXALIA (ultime righe):", ...r.registro,
+  ].join("\n");
+  diagRapporto = { controlli, testo };
+}
+const _pannelliDiag = pannelli;
+pannelli = function () {
+  const P = _pannelliDiag();
+  P.diagnosi = { cat: "avanzate", ic: "aiuto", tit: "Diagnosi", kw: "diagnosi problemi assistenza rapporto errori registro log supporto aiuto non funziona", html: () => `
+    <p class="mut">Se qualcosa non va, crea il rapporto: Nexalia controlla collegamento, licenza, plancia predefinita e permessi, e prepara un riepilogo da mandare all'assistenza. Non contiene password né codici completi.</p>
+    <div class="riga" style="margin:8px 0 14px"><button class="btn p" data-nx-diag>${ico("aggiorna", "s")}Crea il rapporto</button></div>
+    ${diagRapporto ? `<div class="diag">${diagRapporto.controlli.map(([ok, n, v]) => `<div class="voce-imp"><span class="diag-st ${ok ? "ok" : "ko"}">${ok ? "✓" : "!"}</span><div><b>${esc(n)}</b><small>${esc(v)}</small></div></div>`).join("")}</div>
+      <label class="campo" style="margin-top:12px">Rapporto completo<textarea id="nxDiagTesto" rows="8" readonly style="font:12px/1.4 ui-monospace,monospace">${esc(diagRapporto.testo)}</textarea></label>
+      <div class="riga" style="margin-top:10px;flex-wrap:wrap"><button class="btn p" data-nx-diag-mail>${ico("posta", "s")}Invia all'assistenza</button><button class="btn" data-nx-diag-copia>Copia</button><button class="btn" data-nx-diag-scarica>Scarica .txt</button></div>
+      <p class="mut" style="font-size:13px">"Invia all'assistenza" apre la tua email verso info@nexaliahome.com con il rapporto già scritto e lo copia anche negli appunti: se il testo è troppo lungo per l'email, incollalo.</p>` : ""}` };
+  return P;
+};
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest("[data-nx-diag],[data-nx-diag-mail],[data-nx-diag-copia],[data-nx-diag-scarica]"); if (!t) return;
+  const copia = async () => { try { await navigator.clipboard.writeText(diagRapporto.testo); return true; } catch (e) { const x = document.getElementById("nxDiagTesto"); if (x) { x.select(); try { return document.execCommand("copy"); } catch (er) {} } return false; } };
+  if (t.dataset.nxDiag !== undefined) { t.disabled = true; try { await creaDiagnosi(); disegna(); } catch (e) { avviso(e.message, "err"); t.disabled = false; } return; }
+  if (!diagRapporto) return;
+  if (t.dataset.nxDiagCopia !== undefined) return avviso((await copia()) ? "Rapporto copiato" : "Selezionalo e copialo a mano", "ok");
+  if (t.dataset.nxDiagScarica !== undefined) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([diagRapporto.testo], { type: "text/plain" })); a.download = "nexalia-diagnosi.txt"; a.click(); return; }
+  if (t.dataset.nxDiagMail !== undefined) {
+    await copia();
+    const corpo = diagRapporto.testo.length > 1800 ? diagRapporto.testo.slice(0, 1800) + "\n\n[…il rapporto completo è negli appunti: incollalo qui sotto]" : diagRapporto.testo;
+    const url = "mailto:info@nexaliahome.com?subject=" + encodeURIComponent("Diagnosi Nexalia " + S.versione) + "&body=" + encodeURIComponent("Descrivi qui il problema:\n\n\n" + corpo);
+    try { window.top.location.href = url; } catch (e) { location.href = url; }
+  }
+});
+
+// ================================================================== Novità dopo ogni aggiornamento
+const NOVITA = [
+  { v: "1.19.0", voci: [
+    { tit: "Icone personalizzate", img: "novita/icone.webp", testo: "Una libreria di oltre 80 icone divise per categoria: tieni premuta una tessera e scegli l'icona giusta per ogni dispositivo, dalla piantana al forno, dal garage all'acquario." },
+    { tit: "Diagnosi con un tocco", img: "novita/diagnosi.webp", testo: "In Impostazioni › Diagnosi Nexalia controlla collegamento, licenza, plancia predefinita e permessi, e prepara un rapporto da mandare all'assistenza con un tocco." },
+  ] },
+  { v: "1.18.12", voci: [
+    { tit: "Temi Vetro", img: "novita/temi.webp", testo: "Sei nuovi temi con riquadri trasparenti e sfondo sfumato: Aurora, Notte blu, Tramonto, Smeraldo, Grafite e Chiaro. Li trovi in Impostazioni › Generali › Tema." },
+  ] },
+  { v: "1.18.11", voci: [
+    { tit: "Antifurto con PIN e mappa della casa", img: "novita/antifurto.webp", testo: "L'antifurto si disinserisce solo col tuo PIN e la mappa mostra subito porte e finestre aperte: rosso lampeggiante se sono aperte con l'allarme inserito." },
+    { tit: "Sensori nella Casa 3D", img: "novita/casa3d.webp", licenza: true, testo: "Porte, finestre e sensori di movimento compaiono anche nella Casa 3D, e puoi spostarli nel punto esatto di ogni stanza." },
+    { tit: "Backup automatico", img: "novita/backup.webp", testo: "Nexalia salva da sola le impostazioni ogni giorno. Anche se la reinstalli, ritrovi la plancia com'era." },
+  ] },
+];
+const cmpV = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
+function htmlNovita(lista, finestraNuove) {
+  const voci = lista.flatMap((n) => n.voci.map((x) => ({ ...x, v: n.v })));
+  return `${voci.map((x) => `<article class="nov-voce"><img src="${esc(x.img)}" alt="" loading="lazy" onerror="this.remove()"><div><div class="nov-v">Nexalia ${esc(x.v)}${x.licenza ? ` · <span class="badge ${completa() ? "casa" : "blu"}">${completa() ? "Incluso nella tua licenza" : "Con la licenza completa"}</span>` : ""}</div><h3>${esc(x.tit)}</h3><p>${esc(x.testo)}</p></div></article>`).join("")}
+    ${!completa() ? `<div class="nov-lic"><div><b>Sblocca tutto con la licenza completa</b><small>Casa 3D, accesso da fuori casa, backup su file e tutte le sezioni nuove · 39 € all'anno</small></div><button class="btn p" data-nx-nov-licenza>Scopri la licenza</button></div>` : ""}
+    ${finestraNuove ? `<div class="riga" style="margin-top:14px"><span class="spazio"></span><button class="btn p" data-nx-nov-ok>Ho capito</button></div>` : ""}`;
+}
+function controllaNovita() {
+  if (!S.cfg || !S.versione || document.getElementById("finestra").hidden === false) return false;
+  let vista = localStorage.getItem("nx_novita_vista");
+  if (!vista) { vista = S.cfg.versione_vecchia || S.versione; localStorage.setItem("nx_novita_vista", vista); }
+  const nuove = NOVITA.filter((n) => cmpV(n.v, vista) > 0 && cmpV(n.v, S.versione) <= 0);
+  if (!nuove.length) { if (cmpV(S.versione, vista) > 0) localStorage.setItem("nx_novita_vista", S.versione); return false; }
+  finestra(`<div class="tit"><h2>Novità di Nexalia</h2><button class="btn pic" data-nx-nov-ok aria-label="Chiudi">${ico("chiudi", "s")}</button></div><p class="mut" style="margin-top:0">Ecco cosa c'è di nuovo dall'ultimo aggiornamento.</p>${htmlNovita(nuove, true)}`);
+  document.getElementById("finestra").classList.add("nov-fin");
+  return true;
+}
+let novControllate = false;
+const _disegnaNov = disegna;
+disegna = function () { _disegnaNov(); if (!novControllate && S.cfg && S.versione && document.body.classList.contains("nx-pronta")) { novControllate = true; setTimeout(() => { if (!(S.cfg && S.cfg.backup_trovato)) controllaNovita(); }, 1200); } };
+document.addEventListener("click", (ev) => {
+  const t = ev.target.closest("[data-nx-nov-ok],[data-nx-nov-licenza]"); if (!t) return;
+  localStorage.setItem("nx_novita_vista", S.versione); const f = document.getElementById("finestra"); f.hidden = true; f.classList.remove("nov-fin");
+  if (t.dataset.nxNovLicenza !== undefined) { pannello = "licenza"; vai("impostazioni"); }
+});
+const _pannelliNov = pannelli;
+pannelli = function () {
+  const P = _pannelliNov();
+  P.novita = { cat: "plancia", ic: "stella", tit: "Novità", kw: "novità aggiornamenti nuove funzioni cosa c'è di nuovo versione", html: () => `<p class="mut">Le funzioni arrivate con gli ultimi aggiornamenti di Nexalia.</p>${htmlNovita(NOVITA, false)}` };
+  return P;
+};
