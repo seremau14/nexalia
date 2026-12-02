@@ -958,6 +958,7 @@ function ascolta() {
   es.addEventListener("config", (e) => { S.cfg = JSON.parse(e.data); disegnaSchede(); ridisegna(); });
   es.addEventListener("ricarica", () => carica());
   es.addEventListener("aggiornamento", (e) => { S.aggiornamento = JSON.parse(e.data); ridisegna(); });
+  es.addEventListener("campanello", (e) => { try { window.nxCampanello && window.nxCampanello(JSON.parse(e.data)); } catch (er) {} });
   es.onopen = () => { S.sseAperto = Date.now(); if (!S.collegato && S.cfg) carica(); };
   es.onerror = () => { S.sseAperto = 0; S.collegato = false; aggiornaStatoHa(); };
 }

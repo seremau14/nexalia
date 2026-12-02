@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.19.1";
+const VERSIONE = "1.20.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -290,6 +290,7 @@ function collegaHA() {
           if (new_state) ha.stati[entity_id] = new_state; else delete ha.stati[entity_id];
           inviaSSE("stato", { id: entity_id, s: new_state });
           try { agenteCambio(entity_id, old_state, new_state); } catch (er) { log("Agente:", er.message); }
+          try { controllaCampanello(entity_id, old_state, new_state); } catch (er) { log("Campanello:", er.message); }
           try { if (old_state && new_state && old_state.state !== new_state.state) avvisiAlexa(entity_id, new_state); } catch (er) {}
         } else { clearTimeout(ha.tRicarica); ha.tRicarica = setTimeout(() => caricaRegistri().catch(() => {}), 1500); }
       }
@@ -323,13 +324,61 @@ function areaDi(id) {
 async function servizio(dom, srv, dati) {
   return wsChiama({ type: "call_service", domain: dom, service: srv, service_data: dati || {} });
 }
-async function notifica(titolo, testo, categoria = "casa") {
+// ---------------------------------------------------------------- notifiche sul telefono (app Home Assistant)
+const telefoniNotify = () => (ha.servizi.notify || []).filter((x) => /^mobile_app_/.test(x));
+const pannelloURL = () => "/" + String(process.env.HOSTNAME || "nexalia").replace(/-/g, "_");
+const NT_PREDEF = { telefoni: [], categorie: ["urgenti", "sicurezza", "campanello", "meteo", "casa"], notte: false, notte_da: "23:00", notte_a: "07:00" };
+const cfgNT = () => ({ ...NT_PREDEF, ...(config.notifiche_tel || {}) });
+async function aiTelefoni(titolo, testo, categoria, extra = {}) {
+  const c = cfgNT(), tel = (c.telefoni || []).filter((t) => telefoniNotify().includes(t));
+  if (!tel.length || !(c.categorie || []).includes(categoria)) return 0;
+  if (c.notte && categoria !== "urgenti" && categoria !== "campanello" && inFascia(c.notte_da, c.notte_a, adesso().hhmm)) return 0;
+  const urg = categoria === "urgenti";
+  const data = { url: pannelloURL(), clickAction: pannelloURL(), group: "nexalia-" + categoria, tag: extra.tag || undefined, channel: urg ? "Nexalia urgenti" : "Nexalia", importance: urg ? "high" : "default", priority: urg ? "high" : "normal", ttl: urg ? 0 : undefined };
+  if (extra.immagine) data.image = extra.immagine;
+  if (urg) data.push = { sound: { name: "default", critical: 1, volume: 1 }, "interruption-level": "critical" };
+  else if (categoria === "campanello") { data.priority = "high"; data.importance = "high"; data.ttl = 0; data.push = { "interruption-level": "time-sensitive" }; }
+  let ok = 0;
+  for (const t of tel) { try { await servizio("notify", t, { title: titolo, message: testo || titolo, data }); ok++; } catch (e) { log("Notifica al telefono non inviata (" + t + "):", e.message); } }
+  return ok;
+}
+async function notifica(titolo, testo, categoria = "casa", extra) {
   annunciaEcho(testo || titolo, categoria);
+  if (cfgNT().telefoni.length) { await aiTelefoni(titolo, testo, categoria, extra); return; }
   const n = config.agente.notifica;
   try {
     if (n && n.startsWith("notify.")) await servizio("notify", n.slice(7), { title: titolo, message: testo });
     else await servizio("persistent_notification", "create", { title: titolo, message: testo, notification_id: "nexalia_" + Date.now() });
   } catch (e) { log("Notifica non inviata:", e.message); }
+}
+
+// ---------------------------------------------------------------- campanello: telecamera in primo piano e notifica
+const CB_PREDEF = { attivo: true, campanello: "", telecamera: "", apri: "", durata: 60, suono: true };
+const cfgCB = () => ({ ...CB_PREDEF, ...((config.generali || {}).campanello || {}) });
+function campanelloRilevato() {
+  const c = cfgCB(), el = (((config.sez_gen || {}).citofono || {}).elementi || []).find((x) => x && x.campanello) || {};
+  const tutte = Object.keys(ha.stati);
+  const camp = (c.campanello && ha.stati[c.campanello] ? c.campanello : "") || (el.campanello && ha.stati[el.campanello] ? el.campanello : "")
+    || tutte.find((id) => /^(binary_sensor|event)\./.test(id) && (ha.stati[id].attributes || {}).device_class === "doorbell")
+    || tutte.find((id) => /^(binary_sensor|event)\./.test(id) && /doorbell|campanell|ring_/.test(id)) || "";
+  const reg = (id) => ha.entita.find((x) => x.id === id) || {};
+  const devCamp = camp ? reg(camp).dispositivo : null;
+  const tel = (c.telecamera && ha.stati[c.telecamera] ? c.telecamera : "") || (el.telecamera && ha.stati[el.telecamera] ? el.telecamera : "")
+    || (devCamp ? tutte.find((id) => id.startsWith("camera.") && reg(id).dispositivo === devCamp) : "")
+    || tutte.find((id) => id.startsWith("camera.") && /porta|ingresso|citofon|door|front|campanell|cancello/.test(id + " " + ((ha.stati[id].attributes || {}).friendly_name || "").toLowerCase())) || "";
+  return { campanello: camp, telecamera: tel, apri: c.apri || el.apri || "" };
+}
+let ultimoDlin = 0;
+function controllaCampanello(id, vecchio, nuovo) {
+  const c = cfgCB(); if (c.attivo === false) return;
+  const r = campanelloRilevato(); if (!r.campanello || id !== r.campanello || !nuovo || !vecchio) return;
+  const d = id.split(".")[0];
+  const suona = d === "binary_sensor" ? nuovo.state === "on" && vecchio.state !== "on" : d === "event" ? nuovo.state !== vecchio.state && !["unavailable", "unknown"].includes(vecchio.state) && nuovo.state !== "unavailable" : nuovo.state !== vecchio.state;
+  if (!suona || Date.now() - ultimoDlin < 15000) return;
+  ultimoDlin = Date.now();
+  annota({ tipo: "avviso", icona: "sicurezza", titolo: "Hanno suonato alla porta", stanza: "Ingresso" });
+  inviaSSE("campanello", { ...r, durata: Number(c.durata) || 60, suono: c.suono !== false, t: Date.now() });
+  notifica("Nexalia", "Suonano alla porta", "campanello", { immagine: r.telecamera ? "/api/camera_proxy/" + r.telecamera : undefined, tag: "campanello" });
 }
 function numero(id) { const s = ha.stati[id]; if (!s) return null; const v = parseFloat(s.state); if (isNaN(v)) return null; const u = (s.attributes.unit_of_measurement || "").toLowerCase(); return u === "kw" ? v * 1000 : v; }
 
@@ -341,7 +390,7 @@ function agenteCambio(id, vecchio, nuovo) {
   if (!nuovo || !vecchio || vecchio.state === nuovo.state) return;
   const d = dominio(id), c = classe(id), stanza = areaDi(id), s = nuovo.state;
   if (d === "person") {
-    if (s === "home") { annota({ icona: "persone", titolo: nome(id) + " è rientrato a casa", stanza: "Casa" }); annunciaEcho(nome(id) + " è arrivato a casa", "persone"); }
+    if (s === "home") { annota({ icona: "persone", titolo: nome(id) + " è rientrato a casa", stanza: "Casa" }); annunciaEcho(nome(id) + " è arrivato a casa", "persone"); aiTelefoni("Nexalia", nome(id) + " è rientrato a casa", "persone").catch(() => {}); }
     else if (vecchio.state === "home") {
       annota({ icona: "persone", titolo: nome(id) + " è uscito", testo: s !== "not_home" ? "Ora è in " + s : "", stanza: "Casa" });
       const tutti = Object.values(ha.stati).filter((x) => x.entity_id.startsWith("person."));
@@ -671,7 +720,7 @@ async function comandiRapidiVoce() {
 // due fonti: Meteoalarm (integrazione ufficiale di Home Assistant, avvisi EUMETNET) e le previsioni orarie del meteo di Home Assistant
 // le ultime allerte restano salvate: alla riapertura della plancia (e dopo un riavvio) compaiono subito, senza attese
 const FILE_ALLERTE = path.join(DATI, "allerte_meteo.json");
-let allerteMeteo = [];
+let allerteMeteo = [], meteoPrimoGiro = true;
 try { allerteMeteo = JSON.parse(fs.readFileSync(FILE_ALLERTE, "utf8")).filter((a) => !a.a || new Date(a.a).getTime() + 3600000 > Date.now()); } catch (e) {}
 const LIVELLI_METEO = ["", "gialla", "arancione", "rossa"];
 const sensoriMeteoalarm = () => Object.values(ha.stati).filter((x) => x.entity_id.startsWith("binary_sensor.") && (x.attributes.awareness_level !== undefined || /meteoalarm/i.test(String(x.attributes.attribution || "")) || /meteoalarm/.test(x.entity_id)));
@@ -744,8 +793,11 @@ async function aggiornaAllerteMeteo() {
     } catch (e) {}
   }
   const nuove = [...allerteDaMeteoalarm(), ...allerteDaPrevisioni(prev, unita)].sort((a, b) => b.livello - a.livello);
+  const chiaveA = (a) => a.fonte + "|" + a.titolo + "|" + a.livello;
+  const giaViste = new Set(allerteMeteo.map(chiaveA));
+  for (const a of nuove) if (a.livello >= 2 && !giaViste.has(chiaveA(a)) && !meteoPrimoGiro) aiTelefoni("Allerta meteo " + (LIVELLI_METEO[a.livello] || ""), a.titolo + (a.testo ? " – " + a.testo : ""), "meteo", { tag: "meteo-" + chiaveA(a) }).catch(() => {});
   const cambiate = JSON.stringify(nuove) !== JSON.stringify(allerteMeteo);
-  allerteMeteo = nuove;
+  allerteMeteo = nuove; meteoPrimoGiro = false;
   if (cambiate) { inviaSSE("meteo_allerte", allerteMeteo); pubblicaAllerteHA().catch(() => {}); try { fs.writeFileSync(FILE_ALLERTE, JSON.stringify(allerteMeteo)); } catch (e) {} }
   controllaMeteoCasa();
 }
@@ -770,7 +822,7 @@ function controllaMeteoCasa() {
 }
 setInterval(() => aggiornaAllerteMeteo().catch(() => {}), 30 * 60000);
 
-const CHIAVI_MODIFICABILI = ["mie_entita", "stanze_cfg", "sez_gen", "mie_sezioni", "generali", "pastiglie", "antifurto", "widget", "azioni", "aspetto", "assist", "personalizza", "sezioni_ordine", "home", "stanze", "nascoste", "posizioni", "pianta", "arredi", "muri", "meteo_allerte", "energia", "agente", "raccolta", "sezioni", "tema"];
+const CHIAVI_MODIFICABILI = ["mie_entita", "stanze_cfg", "sez_gen", "mie_sezioni", "generali", "pastiglie", "antifurto", "widget", "azioni", "aspetto", "assist", "notifiche_tel", "personalizza", "sezioni_ordine", "home", "stanze", "nascoste", "posizioni", "pianta", "arredi", "muri", "meteo_allerte", "energia", "agente", "raccolta", "sezioni", "tema"];
 
 // utente di Home Assistant che sta guardando (Home Assistant lo passa a Nexalia con l'ingress)
 function utenteDi(req) {
@@ -984,6 +1036,19 @@ async function api(req, res, p) {
     const b = await corpo(req, 5e6);
     if (!b.config) return json(res, { ok: false, errore: "File di backup non valido" }, 400);
     applicaBackup(b.config, false);
+    return json(res, { ok: true });
+  }
+  if (p === "/api/notifiche/telefoni" && req.method === "GET") return json(res, { ok: true, telefoni: telefoniNotify().map((t) => ({ id: t, nome: t.replace(/^mobile_app_/, "").replace(/_/g, " ") })), campanello: campanelloRilevato() });
+  if (p === "/api/notifiche/prova" && req.method === "POST") {
+    if (!puoConfigurare(req)) return json(res, { ok: false, errore: "Solo l'amministratore della plancia" }, 403);
+    const b = await corpo(req), t = String(b.telefono || "");
+    if (!telefoniNotify().includes(t)) return json(res, { ok: false, errore: "Telefono non trovato" }, 400);
+    try { await servizio("notify", t, { title: "Nexalia", message: "Prova riuscita: le notifiche della plancia arrivano su questo telefono 👋", data: { url: pannelloURL(), clickAction: pannelloURL(), group: "nexalia-prova" } }); return json(res, { ok: true }); }
+    catch (e) { return json(res, { ok: false, errore: e.message }, 400); }
+  }
+  if (p === "/api/campanello/prova" && req.method === "POST") {
+    const c = cfgCB(), r = campanelloRilevato();
+    inviaSSE("campanello", { ...r, durata: Number(c.durata) || 60, suono: c.suono !== false, t: Date.now(), prova: true });
     return json(res, { ok: true });
   }
   if (p === "/api/diagnosi" && req.method === "GET") {

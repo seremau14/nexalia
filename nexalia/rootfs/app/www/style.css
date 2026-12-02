@@ -875,3 +875,16 @@ body.vetro.chiaro .tess.on{background:linear-gradient(145deg,rgba(200,225,255,.8
 .nov-lic small{display:block;color:var(--mut);margin-top:2px}
 @media (max-width:560px){.nov-voce{grid-template-columns:1fr}}
 #finestra.nov-fin .pannello{max-width:720px;width:calc(100% - 32px)}
+
+/* campanello in primo piano */
+#nxCampanello{position:fixed;inset:0;z-index:2147483000;background:#05070a;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));gap:14px;color:#fff;animation:cbEntra .25s ease-out}
+@keyframes cbEntra{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
+#nxCampanello .cb-testa{display:flex;align-items:center;gap:12px;font-size:20px}
+#nxCampanello .cb-testa .ic{width:34px;height:34px;color:var(--accento,#ffb340);animation:cbSuona 1s ease-in-out infinite}
+@keyframes cbSuona{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+#nxCampanello .cb-testa small{display:block;opacity:.7;font-size:14px}
+#nxCampanello .cb-video{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:18px;overflow:hidden;background:#111}
+#nxCampanello .cb-video img{width:100%;height:100%;object-fit:contain}
+#nxCampanello .cb-nocam{text-align:center;opacity:.8;font-size:18px;padding:20px}
+#nxCampanello .cb-tasti{display:flex;gap:12px;justify-content:center}
+#nxCampanello .cb-tasti .btn{min-width:150px;font-size:18px;padding:14px 22px}

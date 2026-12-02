@@ -1959,6 +1959,10 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.20.0", voci: [
+    { tit: "Campanello in primo piano", img: "novita/campanello.webp", testo: "Quando suonano alla porta, la telecamera dell'ingresso compare a tutto schermo su ogni plancia, anche dal salvaschermo, con il pulsante Apri. Si sceglie in Impostazioni › Campanello." },
+    { tit: "Notifiche sul telefono", img: "novita/notifiche.webp", testo: "Gli avvisi della plancia arrivano sullo smartphone con l'app Home Assistant: campanello con la foto, antifurto, allerte meteo, rientri a casa. Scegli cosa ricevere e il silenzio notturno in Impostazioni › Notifiche sul telefono." },
+  ] },
   { v: "1.19.0", voci: [
     { tit: "Icone personalizzate", img: "novita/icone.webp", testo: "Una libreria di oltre 80 icone divise per categoria: tieni premuta una tessera e scegli l'icona giusta per ogni dispositivo, dalla piantana al forno, dal garage all'acquario." },
     { tit: "Diagnosi con un tocco", img: "novita/diagnosi.webp", testo: "In Impostazioni › Diagnosi Nexalia controlla collegamento, licenza, plancia predefinita e permessi, e prepara un rapporto da mandare all'assistenza con un tocco." },
@@ -2001,5 +2005,107 @@ const _pannelliNov = pannelli;
 pannelli = function () {
   const P = _pannelliNov();
   P.novita = { cat: "plancia", ic: "stella", tit: "Novità", kw: "novità aggiornamenti nuove funzioni cosa c'è di nuovo versione", html: () => `<p class="mut">Le funzioni arrivate con gli ultimi aggiornamenti di Nexalia.</p>${htmlNovita(NOVITA, false)}` };
+  return P;
+};
+
+// ================================================================== Campanello in primo piano
+const CB_DEF = { attivo: true, campanello: "", telecamera: "", apri: "", durata: 60, suono: true };
+const cbCfg = () => ({ ...CB_DEF, ...((S.cfg.generali || {}).campanello || {}) });
+let cbTimer = null, cbChiudi = null, cbRilevato = null;
+const cbSpentoQui = () => { try { return localStorage.getItem("nx_campanello_off") === "1"; } catch (e) { return false; } };
+function dlin() {
+  try {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const a = new C();
+    [[880, 0], [660, 0.45], [880, 1.3], [660, 1.75]].forEach(([f, t]) => { const o = a.createOscillator(), g = a.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(0.35, a.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + t + 0.8); o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + 0.85); });
+    setTimeout(() => a.close && a.close(), 3000);
+  } catch (e) {}
+}
+function chiudiCampanello() { clearInterval(cbTimer); clearTimeout(cbChiudi); cbTimer = cbChiudi = null; const o = document.getElementById("nxCampanello"); if (o) o.remove(); }
+window.nxCampanello = function (d) {
+  if (!d || (cbSpentoQui() && !d.prova)) return;
+  const s = document.getElementById("salvaschermo"); if (s) s.hidden = true;
+  try { if (window.fully && window.fully.turnScreenOn) window.fully.turnScreenOn(); } catch (e) {}
+  if (typeof riarmaRiposo === "function") riarmaRiposo();
+  chiudiCampanello();
+  const o = document.createElement("div"); o.id = "nxCampanello";
+  const cam = d.telecamera && st(d.telecamera) ? d.telecamera : "";
+  o.innerHTML = `<div class="cb-testa">${ico("campana")}<div><b>Suonano alla porta</b><small>${new Date(d.t || Date.now()).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}${d.prova ? " · prova" : ""}</small></div></div>
+    <div class="cb-video">${cam ? `<img alt="Telecamera della porta" src="api/camera/${encodeURIComponent(cam)}?t=${Date.now()}">` : `<div class="cb-nocam">Nessuna telecamera collegata al campanello.<br><small>Sceglila in Impostazioni › Campanello.</small></div>`}</div>
+    <div class="cb-tasti">${d.apri && st(d.apri) ? `<button class="btn p" data-nx-cb-apri="${esc(d.apri)}">${ico("lucchetto")} Apri</button>` : ""}<button class="btn" data-nx-cb-chiudi>Chiudi</button></div>`;
+  document.body.appendChild(o);
+  if (cam) cbTimer = setInterval(() => { const i = o.querySelector(".cb-video img"); if (i && i.complete) i.src = `api/camera/${encodeURIComponent(cam)}?t=${Date.now()}`; }, 1000);
+  cbChiudi = setTimeout(chiudiCampanello, (Number(d.durata) || 60) * 1000);
+  if (d.suono !== false) dlin();
+};
+document.addEventListener("click", async (ev) => {
+  if (ev.target.closest("[data-nx-cb-chiudi]")) return chiudiCampanello();
+  const a = ev.target.closest("[data-nx-cb-apri]");
+  if (a) {
+    const id = a.dataset.nxCbApri, d = dom(id);
+    const [dd, sv] = d === "button" || d === "input_button" ? [d, "press"] : d === "lock" ? ["lock", "unlock"] : d === "cover" ? ["cover", "open_cover"] : [d, "turn_on"];
+    await chiama(dd, sv, { entity_id: id }); avviso("Apertura inviata", "ok"); setTimeout(chiudiCampanello, 1500); return;
+  }
+  if (ev.target.closest("[data-nx-cb-prova]")) { try { await api("api/campanello/prova", { metodo: "POST", corpo: {} }); } catch (e) { avviso(e.message, "err"); } return; }
+  if (ev.target.closest("[data-nx-cb-attivo]")) { await salvaCfg({ generali: { ...(S.cfg.generali || {}), campanello: { ...cbCfg(), attivo: !cbCfg().attivo } } }); return disegna(); }
+  if (ev.target.closest("[data-nx-cb-suono]")) { await salvaCfg({ generali: { ...(S.cfg.generali || {}), campanello: { ...cbCfg(), suono: !cbCfg().suono } } }); return disegna(); }
+  if (ev.target.closest("[data-nx-cb-qui]")) { try { localStorage.setItem("nx_campanello_off", cbSpentoQui() ? "0" : "1"); } catch (e) {} return disegna(); }
+});
+document.addEventListener("change", async (ev) => {
+  const t = ev.target.closest("[data-nx-cb-campo]"); if (!t) return;
+  const k = t.dataset.nxCbCampo, v = k === "durata" ? Math.max(10, Math.min(600, Number(t.value) || 60)) : t.value;
+  await salvaCfg({ generali: { ...(S.cfg.generali || {}), campanello: { ...cbCfg(), [k]: v } } }); disegna();
+});
+async function caricaRilevato() { try { const r = await api("api/notifiche/telefoni"); cbRilevato = r.campanello || {}; ntTelefoni = r.telefoni || []; } catch (e) { cbRilevato = {}; ntTelefoni = ntTelefoni || []; } if (S.scheda === "impostazioni") disegna(); }
+function selEntita(campo, filtro, val, auto) {
+  const ids = Object.keys(S.stati).filter(filtro).sort((a, b) => nomeE(a).localeCompare(nomeE(b)));
+  return `<select data-nx-cb-campo="${campo}"><option value="">${auto ? "Automatico" + (auto !== true ? " (" + esc(nomeE(auto)) + ")" : "") : "Nessuno"}</option>${ids.map((id) => `<option value="${esc(id)}" ${id === val ? "selected" : ""}>${esc(nomeE(id))}</option>`).join("")}</select>`;
+}
+
+// ================================================================== Notifiche sul telefono (app Home Assistant)
+const NT_DEF = { telefoni: [], categorie: ["urgenti", "sicurezza", "campanello", "meteo", "casa"], notte: false, notte_da: "23:00", notte_a: "07:00" };
+const ntCfg = () => ({ ...NT_DEF, ...(S.cfg.notifiche_tel || {}) });
+let ntTelefoni = null;
+const NT_CAT = [["urgenti", "Urgenti", "Fumo, allagamenti, antifurto che suona: arrivano anche di notte e col telefono in silenzioso (iPhone)"], ["sicurezza", "Sicurezza", "Porte e finestre lasciate aperte, antifurto"], ["campanello", "Campanello", "Quando suonano alla porta, con la foto della telecamera"], ["meteo", "Allerte meteo", "Allerte arancioni e rosse della tua zona"], ["persone", "Persone", "Quando qualcuno rientra a casa"], ["casa", "Casa e consigli", "Richieste dell'assistente, consumi, promemoria"]];
+async function salvaNT(parz) { await salvaCfg({ notifiche_tel: { ...ntCfg(), ...parz } }); disegna(); }
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest("[data-nx-nt-tel],[data-nx-nt-cat],[data-nx-nt-notte],[data-nx-nt-prova]"); if (!t) return;
+  const c = ntCfg();
+  if (t.dataset.nxNtTel) { const id = t.dataset.nxNtTel; return salvaNT({ telefoni: c.telefoni.includes(id) ? c.telefoni.filter((x) => x !== id) : [...c.telefoni, id] }); }
+  if (t.dataset.nxNtCat) { const k = t.dataset.nxNtCat; return salvaNT({ categorie: c.categorie.includes(k) ? c.categorie.filter((x) => x !== k) : [...c.categorie, k] }); }
+  if (t.dataset.nxNtNotte !== undefined) return salvaNT({ notte: !c.notte });
+  if (t.dataset.nxNtProva) { try { await api("api/notifiche/prova", { metodo: "POST", corpo: { telefono: t.dataset.nxNtProva } }); avviso("Notifica di prova inviata: controlla il telefono", "ok"); } catch (e) { avviso(e.message, "err"); } }
+});
+document.addEventListener("change", (ev) => { const t = ev.target.closest("[data-nx-nt-ora]"); if (t && /^\d\d:\d\d$/.test(t.value)) salvaNT({ [t.dataset.nxNtOra]: t.value }); });
+
+const _pannelliCbNt = pannelli;
+pannelli = function () {
+  const P = _pannelliCbNt();
+  P.campanello = { cat: "sicurezza", ic: "campana", tit: "Campanello", kw: "campanello porta citofono suonano telecamera tutto schermo primo piano videocitofono doorbell", html: () => {
+    if (cbRilevato === null) { cbRilevato = undefined; setTimeout(caricaRilevato, 0); }
+    const c = cbCfg(), r = cbRilevato || {};
+    return `<p class="mut">Quando suonano alla porta, su ogni schermo con la plancia aperta compare a tutto schermo la telecamera dell'ingresso, anche dal salvaschermo. Se hai le notifiche sul telefono, arriva anche lì con la foto.</p>
+    <div class="voce-imp"><div><b>Telecamera in primo piano</b><small>Si chiude da sola dopo ${Number(c.durata) || 60} secondi</small></div><button class="tg ${c.attivo !== false ? "on" : ""}" data-nx-cb-attivo aria-label="Telecamera in primo piano"></button></div>
+    <label class="campo">Pulsante del campanello<span>Il sensore che scatta quando suonano</span>${selEntita("campanello", (id) => ["binary_sensor", "event", "sensor", "input_boolean"].includes(dom(id)), c.campanello, r.campanello || true)}</label>
+    <label class="campo">Telecamera da mostrare${selEntita("telecamera", (id) => dom(id) === "camera" && !camAlexa(id), c.telecamera, r.telecamera || true)}</label>
+    <label class="campo">Pulsante «Apri»<span>Facoltativo: serratura, apriporta o cancello</span>${selEntita("apri", (id) => ["button", "input_button", "lock", "switch", "script", "cover"].includes(dom(id)), c.apri, false)}</label>
+    <label class="campo">Durata (secondi)<input type="number" min="10" max="600" step="5" value="${Number(c.durata) || 60}" data-nx-cb-campo="durata"></label>
+    <div class="voce-imp"><div><b>Suono</b><small>Un «din don» sullo schermo</small></div><button class="tg ${c.suono !== false ? "on" : ""}" data-nx-cb-suono aria-label="Suono"></button></div>
+    <div class="voce-imp"><div><b>Su questo schermo</b><small>Spegnilo qui se questo dispositivo non deve mostrare il campanello</small></div><button class="tg ${cbSpentoQui() ? "" : "on"}" data-nx-cb-qui aria-label="Su questo schermo"></button></div>
+    ${!r.campanello && cbRilevato ? `<p class="mut" style="color:var(--giallo,#e0a400)">Non ho trovato un campanello in Home Assistant: sceglilo qui sopra.</p>` : ""}
+    <div class="riga" style="margin-top:12px"><button class="btn p" data-nx-cb-prova>Prova adesso</button></div>`;
+  } };
+  P.notifiche_tel = { cat: "avvisi", ic: "campana", tit: "Notifiche sul telefono", kw: "notifiche telefono smartphone cellulare push app companion iphone android avvisi", html: () => {
+    if (ntTelefoni === null) { ntTelefoni = undefined; setTimeout(caricaRilevato, 0); }
+    const c = ntCfg(), tel = ntTelefoni || [];
+    return `<p class="mut">Gli avvisi della plancia arrivano sul telefono tramite l'app Home Assistant (iPhone o Android), anche quando sei fuori casa. Toccando la notifica si apre la plancia.</p>
+    <div class="gruppo">Telefoni</div>
+    ${ntTelefoni === undefined ? '<div class="dim">Cerco i telefoni…</div>' : tel.length ? tel.map((t) => `<div class="voce-imp"><div><b>${esc(t.nome)}</b><small>notify.${esc(t.id)}</small></div><div class="riga" style="margin-left:auto">${c.telefoni.includes(t.id) ? `<button class="btn pic" data-nx-nt-prova="${esc(t.id)}">Prova</button>` : ""}<button class="tg ${c.telefoni.includes(t.id) ? "on" : ""}" data-nx-nt-tel="${esc(t.id)}" aria-label="${esc(t.nome)}"></button></div></div>`).join("")
+      : `<p class="mut">Nessun telefono trovato. Installa l'app <b>Home Assistant</b> sul telefono, accedi alla tua casa e consenti le notifiche: il telefono comparirà qui.</p>`}
+    <div class="gruppo">Cosa ricevere</div>
+    ${NT_CAT.map(([k, n, d]) => `<div class="voce-imp"><div><b>${n}</b><small>${d}</small></div><button class="tg ${c.categorie.includes(k) ? "on" : ""}" data-nx-nt-cat="${k}" aria-label="${n}"></button></div>`).join("")}
+    <div class="gruppo">Silenzio notturno</div>
+    <div class="voce-imp"><div><b>Non disturbare di notte</b><small>Passano solo urgenti e campanello</small></div><button class="tg ${c.notte ? "on" : ""}" data-nx-nt-notte aria-label="Non disturbare di notte"></button></div>
+    ${c.notte ? `<div class="riga"><label class="campo">Dalle<input type="time" value="${esc(c.notte_da)}" data-nx-nt-ora="notte_da"></label><label class="campo">Alle<input type="time" value="${esc(c.notte_a)}" data-nx-nt-ora="notte_a"></label></div>` : ""}`;
+  } };
   return P;
 };
