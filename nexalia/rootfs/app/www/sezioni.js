@@ -51,7 +51,7 @@ function okAuto(sez, x) {
 }
 // filtri in più per le caselle
 Object.assign(FILTRI_ENT, {
-  camera: (id) => ["camera", "image"].includes(dom(id)),
+  camera: (id) => ["camera", "image"].includes(dom(id)) && !camAlexa(id),
   tracker: (id) => ["device_tracker", "person", "sensor"].includes(dom(id)),
   persona: (id) => dom(id) === "person",
   todo: (id) => dom(id) === "todo",

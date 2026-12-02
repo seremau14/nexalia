@@ -1,5 +1,8 @@
 # Novità
 
+## 1.19.1
+- Le fotocamere degli Echo Show (Alexa) non vengono più trattate come telecamere: non compaiono nella Sicurezza, nelle stanze, nel conteggio delle telecamere e nelle scelte delle impostazioni.
+
 ## 1.19.0
 - **Novità**: dopo ogni aggiornamento Nexalia mostra una finestra con le funzioni nuove, spiegate con un'immagine. Le ritrovi sempre in Impostazioni › Novità.
 - **Icone personalizzate**: una libreria di oltre 80 icone divise per categoria (luci, clima, elettrodomestici, media, sicurezza, casa ed esterno), con la ricerca. Tieni premuta una tessera per cambiare l'icona di quel dispositivo.

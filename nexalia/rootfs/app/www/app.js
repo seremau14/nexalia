@@ -140,7 +140,7 @@ function ePresa(id) {
 const eApertura = (id) => dom(id) === "binary_sensor" && ["door", "window", "garage_door", "opening"].includes(attr(id, "device_class")) && !accessorio(id);
 
 function visibile(id) {
-  if (!st(id) || (S.cfg.nascoste || []).includes(id)) return false;
+  if (!st(id) || (S.cfg.nascoste || []).includes(id) || camAlexa(id)) return false;
   if (!DOMINI_UTILI.includes(dom(id))) return false;
   const e = S.entita.find((x) => x.id === id);
   if (e && (e.nascosta || e.categoria)) return false;
@@ -341,7 +341,13 @@ function vStanze() {
     <section class="card">${s ? `<div class="tit"><div><div class="dim" style="font-size:12px">Stanza</div><h2 style="font-size:26px">${esc(s.nome)}</h2></div><div class="riga">${tempStanza(s) != null ? `<b style="font-size:24px">${fmt1(tempStanza(s))}°</b>` : ""}${s.entita.some(eLuce) ? `<button class="btn pic" data-tutte-luci="${esc(s.id)}" data-v="turn_off">Spegni luci</button>` : ""}</div></div>${tesserePerGruppo(s.entita.filter(visibileStanza))}` : '<div class="vuoto">Seleziona una stanza.</div>'}</section>
   </div>`;
 }
-const visibileStanza = (id) => st(id) && !(S.cfg.nascoste || []).includes(id);
+// le telecamere degli Echo Show (Alexa) non sono telecamere di sorveglianza: Nexalia le ignora
+const camAlexa = (id) => {
+  if (dom(id) !== "camera") return false;
+  const e = S.entita.find((x) => x.id === id), d = e && e.dispositivo && S.dispositivi.find((x) => x.id === e.dispositivo);
+  return (e && e.piattaforma === "alexa_media") || !!(d && /amazon/i.test(d.produttore || "") && /echo|alexa/i.test((d.modello || "") + " " + (d.nome || ""))) || /alexa|echo_show/i.test(id);
+};
+const visibileStanza = (id) => st(id) && !(S.cfg.nascoste || []).includes(id) && !camAlexa(id);
 
 function finestra(html) { const f = $("#finestra"); f.classList.remove("nov-fin"); $(".pannello", f).innerHTML = html; f.hidden = false; const p = $(".pannello input,.pannello button", f); if (p) p.focus(); }
 function chiudiFinestra() { $("#finestra").hidden = true; disegna(); }

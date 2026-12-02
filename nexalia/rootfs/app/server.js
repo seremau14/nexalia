@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.19.0";
+const VERSIONE = "1.19.1";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -224,7 +224,7 @@ async function caricaRegistri() {
   for (const s of stati) ha.stati[s.entity_id] = s;
   ha.aree = aree.map((a) => ({ id: a.area_id, nome: a.name, icona: a.icon || null }));
   ha.dispositivi = disp.map((d) => ({ id: d.id, area: d.area_id, nome: d.name_by_user || d.name, produttore: d.manufacturer, modello: d.model }));
-  ha.entita = ent.map((e) => ({ id: e.entity_id, area: e.area_id, dispositivo: e.device_id, nascosta: !!(e.hidden_by || e.disabled_by), categoria: e.entity_category || null }));
+  ha.entita = ent.map((e) => ({ id: e.entity_id, area: e.area_id, dispositivo: e.device_id, nascosta: !!(e.hidden_by || e.disabled_by), categoria: e.entity_category || null, piattaforma: e.platform || "" }));
   ha.config = { nome: cfg.location_name, unita: cfg.unit_system, lingua: cfg.language, fuso: cfg.time_zone, versione: cfg.version };
   if (cfg.time_zone) global.fusoHA = cfg.time_zone;
   ha.servizi = Object.fromEntries(Object.entries(serv).map(([d, s]) => [d, Object.keys(s)]));

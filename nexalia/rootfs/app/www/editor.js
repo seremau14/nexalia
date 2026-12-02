@@ -415,7 +415,7 @@ function diagnosi() {
   const righe = [
     ["Luci", n((id) => eLuce(id) && visibile(id))], ["Prese", n((id) => ePresa(id) && visibile(id))], ["Altri interruttori", n((id) => dom(id) === "switch" && !ePresa(id) && !accessorio(id))],
     ["Tapparelle", n((id) => dom(id) === "cover")], ["Clima", n((id) => dom(id) === "climate")], ["Porte e finestre", n((id) => eApertura(id))],
-    ["Telecamere", n((id) => dom(id) === "camera")], ["Antifurto", a.id ? nomeE(a.id) + " · " + testoAllarme(a.v) : "nessuna centrale"],
+    ["Telecamere", n((id) => dom(id) === "camera" && !camAlexa(id))], ["Antifurto", a.id ? nomeE(a.id) + " · " + testoAllarme(a.v) : "nessuna centrale"],
     ["Meteo", m.cond ? (METEO[m.cond] || m.cond) + (m.temp != null ? " · " + fmt1(m.temp) + "°" : "") : "nessuna entità weather"], ["Persone", n((id) => dom(id) === "person")],
     ["Energia", e.casa ? "consumo: " + nomeE(e.casa) : "non configurata"], ["Raccolta rifiuti", Object.keys((S.cfg.raccolta || {}).calendario || {}).length ? "configurata" : "non configurata"],
     ["Avvisi sul telefono", (S.cfg.agente || {}).notifica || "solo notifiche di Home Assistant"], ["Stanze", stanze().length],
