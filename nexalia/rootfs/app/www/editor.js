@@ -140,7 +140,7 @@ function vPersoneHome() {
   // prima le persone impostate in Impostazioni › Persone (anche solo col telefono), poi le altre persone di Home Assistant
   const els = (((S.cfg.sez_gen || {}).persone || {}).elementi || []).filter((x) => (x.tracker && st(x.tracker)) || (x.persona && st(x.persona)));
   const coperte = new Set(els.map((x) => x.persona).filter(Boolean));
-  const lista = [...els.map((el) => ({ el, id: el.tracker && st(el.tracker) ? el.tracker : el.persona })), ...(Array.isArray(((S.cfg.sez_gen || {}).persone || {}).elementi) ? [] : tutteId().filter((id) => dom(id) === "person" && !coperte.has(id) && !(S.cfg.nascoste || []).includes(id)).map((id) => ({ el: {}, id })))];
+  const lista = [...els.map((el) => ({ el, id: el.persona && st(el.persona) ? el.persona : el.tracker })), ...(Array.isArray(((S.cfg.sez_gen || {}).persone || {}).elementi) ? [] : tutteId().filter((id) => dom(id) === "person" && !coperte.has(id) && !(S.cfg.nascoste || []).includes(id)).map((id) => ({ el: {}, id })))];
   if (!lista.length) return "";
   const dove = (id) => { const v = st(id).state; return v === "home" ? "In casa" : v === "not_home" ? "Fuori" : v; };
   const da = (id) => { const m = Math.round((Date.now() - new Date(st(id).last_changed)) / 60000); return m < 60 ? m + " min fa" : m < 1440 ? pl(Math.round(m / 60), "ora fa", "ore fa") : pl(Math.round(m / 1440), "giorno fa", "giorni fa"); };

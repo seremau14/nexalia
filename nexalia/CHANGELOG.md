@@ -1,5 +1,8 @@
 # Novità
 
+## 1.21.6
+- Persone in home: «In casa» / «Fuori» ora viene dalla persona di Home Assistant, come nella pagina Persone (che unisce GPS, Wi-Fi e gli altri tracker). Prima, se in Impostazioni › Persone era scelto il tracker del telefono, la home poteva dire «Fuori» mentre la persona era in casa. Il tracker scelto resta usato per la batteria.
+
 ## 1.21.5
 - La frase dell'assistente in home («Tutto tranquillo. …») e il riquadro Aperture ora contano le stesse luci e finestre dei riquadri: prima la frase poteva dire «Luci spente» mentre il riquadro Luci ne mostrava una accesa.
 
