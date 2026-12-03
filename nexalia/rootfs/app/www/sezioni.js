@@ -241,7 +241,9 @@ let cachePrev = { id: null, t: 0, daily: [], hourly: [] };
 async function caricaPrevisioni(w) {
   if (cachePrev.id === w && Date.now() - cachePrev.t < 30 * 60000) return;
   cachePrev = { id: w, t: Date.now(), daily: [], hourly: [] };
-  try { const [a, b] = await Promise.all([api("api/previsioni?tipo=daily&id=" + encodeURIComponent(w)), api("api/previsioni?tipo=hourly&id=" + encodeURIComponent(w))]); cachePrev.daily = a.previsioni || []; cachePrev.hourly = b.previsioni || []; } catch (e) {}
+  const [a, b] = await Promise.allSettled([api("api/previsioni?tipo=daily&id=" + encodeURIComponent(w)), api("api/previsioni?tipo=hourly&id=" + encodeURIComponent(w))]);
+  cachePrev.daily = (a.value && a.value.previsioni) || []; cachePrev.hourly = (b.value && b.value.previsioni) || [];
+  if (!cachePrev.daily.length) cachePrev.t = Date.now() - 29 * 60000; // previsioni non arrivate: riprova tra un minuto
   if (S.scheda === "meteo" || S.scheda === "agente") disegna();
 }
 function vistaMeteo(c) {
@@ -2148,7 +2150,7 @@ function vMeteo7() {
       return `<div class="m7-g" title="${esc(METEO[f.condition] || f.condition || "")}"><small>${esc(nome)}</small><i class="m7-ic">${M7_ICO[m7Icona(f.condition)]}</i>
         <b>${mx != null ? Math.round(mx) + "°" : "—"}</b><span class="m7-min">${mn != null ? Math.round(mn) + "°" : ""}</span>
         <span class="m7-barra"><i style="left:${da}%;right:${100 - a}%"></i></span>
-        <span class="m7-pioggia ${pr >= 50 ? "alta" : ""}">${pr != null ? `${M7_GOCCIA}${Math.round(pr)}%` : f.precipitation ? `${M7_GOCCIA}${fmt1(f.precipitation)} mm` : "&nbsp;"}</span></div>`;
+        <span class="m7-pioggia ${pr >= 50 ? "alta" : ""}">${pr != null ? `${M7_GOCCIA}${Math.round(pr)}%` : f.precipitation != null ? `${M7_GOCCIA}${fmt1(f.precipitation)} mm` : "&nbsp;"}</span></div>`;
     }).join("")}</div></section>`;
 }
 const M7_GOCCIA = '<svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="currentColor"/></svg>';

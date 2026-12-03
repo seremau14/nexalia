@@ -1,5 +1,8 @@
 # Novità
 
+## 1.21.1
+- Meteo 7 giorni: se le previsioni non arrivano al primo colpo, Nexalia riprova dopo un minuto invece di aspettare mezz'ora; con le fonti meteo che non danno la probabilità di pioggia mostra i millimetri previsti.
+
 ## 1.21.0
 - **Meteo 7 giorni in home**: nuovo riquadro con le previsioni della settimana di Home Assistant, con icone del tempo, massima e minima e probabilità di pioggia (o millimetri, se la fonte meteo non dà la probabilità). Si attiva e si sposta in Impostazioni › Home; nelle installazioni nuove compare sotto l'intestazione.
 
