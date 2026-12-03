@@ -55,6 +55,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dom = (id) => id.split(".")[0];
 const st = (id) => S.stati[id];
+const pl = (n, uno, molti) => n + " " + (Number(n) === 1 ? uno : molti);
 const pers = (id) => (S.cfg && S.cfg.personalizza && S.cfg.personalizza[id]) || {};
 function nomeE(id) {
   if (pers(id).nome) return pers(id).nome;
@@ -310,7 +311,7 @@ function vAgente() {
     ${conStanze ? `<section class="card"><div class="dim" style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Cosa succede in casa</div>
       <div class="ora">${ora(d)} · <span style="text-transform:capitalize">${giorno}</span></div>
       <div class="gruppo">Stanze</div>
-      <div class="stanze-mini">${ss.map((s) => { const t = tempStanza(s); const l = s.entita.filter((id) => eLuce(id) && st(id).state === "on").length; return `<button class="st-mini ${l ? "on" : ""}" data-apri-stanza="${esc(s.id)}"><b>${esc(s.nome)}</b><span>${t != null ? fmt1(t) + "°" : "—"}</span><small>${l ? l + (l === 1 ? " luce accesa" : " luci accese") : s.entita.length + " dispositivi"}</small></button>`; }).join("") || '<div class="dim">Crea le stanze in Stanze › Gestisci stanze.</div>'}</div>
+      <div class="stanze-mini">${ss.map((s) => { const t = tempStanza(s); const l = s.entita.filter((id) => eLuce(id) && st(id).state === "on").length; return `<button class="st-mini ${l ? "on" : ""}" data-apri-stanza="${esc(s.id)}"><b>${esc(s.nome)}</b><span>${t != null ? fmt1(t) + "°" : "—"}</span><small>${l ? l + (l === 1 ? " luce accesa" : " luci accese") : pl(s.entita.length, "dispositivo", "dispositivi")}</small></button>`; }).join("") || '<div class="dim">Crea le stanze in Stanze › Gestisci stanze.</div>'}</div>
     </section>` : ""}
     <section class="card centro">
       <div class="orb ${tipo}"><div class="anello"></div><div class="anello b"></div><div class="nucleo">${ico(ultima ? (ICONE_DIARIO[ultima.icona] || "agente") : "agente", "l")}</div></div>
@@ -336,7 +337,7 @@ function vStanze() {
   const s = ss.find((x) => x.id === S.stanza);
   return `<div class="stanze">
     <section class="card"><div class="tit"><h2>Stanze</h2><button class="btn pic" data-gestisci-stanze>${ico("matita", "s")}Gestisci</button></div>
-      <div class="elenco">${ss.map((x) => { const t = tempStanza(x); return `<button class="${x.id === S.stanza ? "on" : ""}" data-stanza="${esc(x.id)}"><span><b>${esc(x.nome)}</b><small>${x.entita.length} dispositivi</small></span><span>${t != null ? fmt1(t) + "°" : ""}</span></button>`; }).join("") || '<div class="vuoto">Nessuna stanza. Premi Gestisci per crearle o importarle dalle aree di Home Assistant.</div>'}</div>
+      <div class="elenco">${ss.map((x) => { const t = tempStanza(x); return `<button class="${x.id === S.stanza ? "on" : ""}" data-stanza="${esc(x.id)}"><span><b>${esc(x.nome)}</b><small>${x.entita.length} ${x.entita.length === 1 ? "dispositivo" : "dispositivi"}</small></span><span>${t != null ? fmt1(t) + "°" : ""}</span></button>`; }).join("") || '<div class="vuoto">Nessuna stanza. Premi Gestisci per crearle o importarle dalle aree di Home Assistant.</div>'}</div>
     </section>
     <section class="card">${s ? `<div class="tit"><div><div class="dim" style="font-size:12px">Stanza</div><h2 style="font-size:26px">${esc(s.nome)}</h2></div><div class="riga">${tempStanza(s) != null ? `<b style="font-size:24px">${fmt1(tempStanza(s))}°</b>` : ""}${s.entita.some(eLuce) ? `<button class="btn pic" data-tutte-luci="${esc(s.id)}" data-v="turn_off">Spegni luci</button>` : ""}</div></div>${tesserePerGruppo(s.entita.filter(visibileStanza))}` : '<div class="vuoto">Seleziona una stanza.</div>'}</section>
   </div>`;
@@ -380,9 +381,9 @@ function vComandi() {
   const altri = Object.keys(S.stati).filter((id) => ((dom(id) === "switch" && !ePresa(id)) || ["input_boolean", "fan"].includes(dom(id))) && !eLuce(id) && !ePresa(id) && !accessorio(id) && forzato(id) !== "sensori" && visibile(id));
   const acc = luci.filter((id) => st(id).state === "on").length, aperte = tap.filter((id) => st(id).state !== "closed").length;
   return `<section class="card"><div class="riga">
-      <div class="riga" style="gap:12px">${ico("luci")}<div><b>Tutte le luci</b><div class="dim" style="font-size:13px">${acc} accese su ${luci.length}</div></div><button class="btn a pic" data-gruppo="light" data-v="turn_on">Accendi tutte</button><button class="btn pic" data-gruppo="light" data-v="turn_off">Spegni tutte</button></div>
+      <div class="riga" style="gap:12px">${ico("luci")}<div><b>Tutte le luci</b><div class="dim" style="font-size:13px">${acc} ${acc === 1 ? "accesa" : "accese"} su ${luci.length}</div></div><button class="btn a pic" data-gruppo="light" data-v="turn_on">Accendi tutte</button><button class="btn pic" data-gruppo="light" data-v="turn_off">Spegni tutte</button></div>
       <span class="spazio"></span>
-      <div class="riga" style="gap:12px">${ico("tapparelle")}<div><b>Tutte le tapparelle</b><div class="dim" style="font-size:13px">${aperte} aperte su ${tap.length}</div></div><button class="btn p pic" data-gruppo="cover" data-v="open_cover">${ico("su", "s")}Apri tutte</button><button class="btn pic" data-gruppo="cover" data-v="close_cover">${ico("giu", "s")}Chiudi tutte</button></div>
+      <div class="riga" style="gap:12px">${ico("tapparelle")}<div><b>Tutte le tapparelle</b><div class="dim" style="font-size:13px">${aperte} ${aperte === 1 ? "aperta" : "aperte"} su ${tap.length}</div></div><button class="btn p pic" data-gruppo="cover" data-v="open_cover">${ico("su", "s")}Apri tutte</button><button class="btn pic" data-gruppo="cover" data-v="close_cover">${ico("giu", "s")}Chiudi tutte</button></div>
     </div>
     ${luci.length ? `<div class="gruppo">Luci</div><div class="tessere">${luci.map(tessera).join("")}</div>` : ""}
     ${tap.length ? `<div class="gruppo">Tapparelle</div><div class="tessere">${tap.map(tessera).join("")}</div>` : ""}

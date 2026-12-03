@@ -1,5 +1,8 @@
 # Novità
 
+## 1.20.1
+- Corretta l'ortografia della plancia: singolare e plurale ora sono sempre giusti («1 acceso», «2 accesi», «1 luce accesa», «1 dispositivo», «1 stanza», «1 ora fa»…).
+
 ## 1.20.0
 - **Campanello in primo piano**: quando suonano alla porta, la telecamera dell'ingresso compare a tutto schermo su ogni plancia aperta (anche dal salvaschermo e con Fully Kiosk riaccende lo schermo), con «din don» e pulsante Apri. Campanello e telecamera vengono trovati da soli o si scelgono in Impostazioni › Campanello.
 - **Notifiche sul telefono**: gli avvisi della plancia arrivano sullo smartphone tramite l'app Home Assistant. Scegli i telefoni e cosa ricevere (urgenti, sicurezza, campanello con foto, allerte meteo, persone, casa) e il silenzio notturno. Toccando la notifica si apre la plancia.

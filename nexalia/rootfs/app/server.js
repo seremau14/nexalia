@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.20.0";
+const VERSIONE = "1.20.1";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -537,7 +537,7 @@ setInterval(() => {
     if (!v.filtra || !v.pompa || !ha.stati[v.pompa] || minuti(v.ora_inizio) == null) continue;
     const t = numero(v.temperatura), ore = v.ore_auto && t != null ? Math.max(2, Math.min(24, Math.round(t / 2))) : Number(v.ore) || 8;
     const inizio = minuti(v.ora_inizio), fine = (inizio + ore * 60) % 1440, ora = minuti(hhmm);
-    if (ora === inizio) { servizio("homeassistant", "turn_on", { entity_id: v.pompa }).catch(() => {}); annota({ icona: "goccia", titolo: "Filtrazione " + (v.nome || "piscina") + " avviata", testo: ore + " ore" }); }
+    if (ora === inizio) { servizio("homeassistant", "turn_on", { entity_id: v.pompa }).catch(() => {}); annota({ icona: "goccia", titolo: "Filtrazione " + (v.nome || "piscina") + " avviata", testo: ore + (Number(ore) === 1 ? " ora" : " ore") }); }
     if (ora === fine) { servizio("homeassistant", "turn_off", { entity_id: v.pompa }).catch(() => {}); annota({ icona: "goccia", titolo: "Filtrazione " + (v.nome || "piscina") + " finita" }); }
   }
   // irrigazione
