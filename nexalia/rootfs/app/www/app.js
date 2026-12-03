@@ -282,7 +282,7 @@ const METEO = { "clear-night": "Sereno", cloudy: "Nuvoloso", fog: "Nebbia", hail
 function riquadroKpi(k) {
   if (k === "consumo") { const c = S.cfg.energia.casa ? watt(S.cfg.energia.casa) : null; return [RIQUADRI[k], c != null ? fmtW(c) : "—", "energia"]; }
   if (k === "persone") { const p = Object.values(S.stati).filter((x) => x.entity_id.startsWith("person.")); const n = p.filter((x) => x.state === "home").length; return [RIQUADRI[k], p.length ? n + " su " + p.length : "—", "persone"]; }
-  if (k === "aperture") { const a = Object.keys(S.stati).filter((id) => eApertura(id) && visibileStanza(id)); const o = a.filter((id) => st(id).state === "on").length; return [RIQUADRI[k], a.length ? (o ? o + (o === 1 ? " aperta" : " aperte") : "Tutte chiuse") : "—", "finestra"]; }
+  if (k === "aperture") { const a0 = Object.keys(S.stati).filter((id) => eApertura(id) && visibileStanza(id)); const a = typeof perSez === "function" ? perSez("finestre", a0, (id) => eApertura(id)) : a0; const o = a.filter((id) => st(id).state === "on").length; return [RIQUADRI[k], a.length ? (o ? o + (o === 1 ? " aperta" : " aperte") : "Tutte chiuse") : "—", "finestra"]; }
   if (k === "allarme") { const a = Object.keys(S.stati).find((id) => dom(id) === "alarm_control_panel"); return [RIQUADRI[k], a ? testoAllarme(st(a).state) : "Nessuno", "sicurezza"]; }
   if (k === "meteo") { const w = Object.keys(S.stati).find((id) => dom(id) === "weather"); if (!w) return [RIQUADRI[k], "—", "meteo"]; const t = attr(w, "temperature"); return [RIQUADRI[k], (METEO[st(w).state] || st(w).state) + (t != null ? " · " + fmt1(t) + "°" : ""), "meteo"]; }
   if (k === "raccolta") { const dn = ((new Date().getDay() + 1) % 7) || 7; return [RIQUADRI[k], S.cfg.raccolta.calendario[String(dn)] || "Nessuna", "raccolta"]; }
@@ -295,8 +295,9 @@ function vAgente() {
   const giorno = d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
   const ultima = S.diario[0];
   const tipo = ultima ? ultima.tipo : "info";
-  const aperte = Object.keys(S.stati).filter((id) => eApertura(id) && st(id).state === "on");
-  const luciAccese = Object.keys(S.stati).filter((id) => eLuce(id) && st(id).state === "on").length;
+  // stessi conteggi dei riquadri della home (seguono le sezioni Luci e Finestre delle impostazioni)
+  const aperte = (typeof perSez === "function" ? perSez("finestre", Object.keys(S.stati).filter((id) => eApertura(id)), (id) => eApertura(id)) : Object.keys(S.stati).filter((id) => eApertura(id))).filter((id) => st(id) && st(id).state === "on");
+  const luciAccese = (typeof luciHome === "function" ? luciHome() : Object.keys(S.stati).filter((id) => eLuce(id))).filter((id) => st(id) && st(id).state === "on").length;
   const frase = ultima ? ultima.titolo : (S.collegato ? `Tutto tranquillo. ${luciAccese ? luciAccese + (luciAccese === 1 ? " luce accesa" : " luci accese") : "Luci spente"}${aperte.length ? ", " + aperte.length + (aperte.length === 1 ? " apertura aperta" : " aperte") : ""}.` : "Mi sto collegando a Home Assistant…");
   const conStanze = scelti.includes("stanze"), conDiario = scelti.includes("diario");
   const colonne = [conStanze ? "300px" : null, "1fr", conDiario ? "330px" : null].filter(Boolean).join(" ");

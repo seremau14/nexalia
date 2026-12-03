@@ -1,5 +1,8 @@
 # Novità
 
+## 1.21.5
+- La frase dell'assistente in home («Tutto tranquillo. …») e il riquadro Aperture ora contano le stesse luci e finestre dei riquadri: prima la frase poteva dire «Luci spente» mentre il riquadro Luci ne mostrava una accesa.
+
 ## 1.21.4
 - Come per le luci, anche gli altri riquadri e le pastiglie della home seguono le sezioni di Impostazioni: Prese, Clima, Finestre (e tapparelle), Temperatura, Musica, Robot, Presenza e Agenda. Le entità escluse in una sezione spariscono dalla home, quelle aggiunte a mano compaiono. Le sezioni mai toccate restano come prima.
 
