@@ -1,5 +1,8 @@
 # Novità
 
+## 1.20.3
+- Temi Vetro: le finestre (icone, PIN dell'antifurto, allerte, impostazioni) ora hanno uno sfondo pieno e si leggono bene; la barra in alto, la barra in fondo e l'intestazione delle impostazioni non lasciano più vedere i contenuti che scorrono sotto. I pulsanti principali restano colorati.
+
 ## 1.20.2
 - Le persone eliminate in Impostazioni › Persone non ricompaiono più in home: la home mostra solo quelle dell'elenco. Finché l'elenco non è mai stato toccato, compaiono da sole tutte le persone di Home Assistant.
 - Singolare e plurale distinti anche nei testi rimasti («1 lettore», «1 rilevatore», «1 calendario», «1 batteria carica», «1 finestra aperta», «1 errore», «1 area», «chiede / chiedono»).
