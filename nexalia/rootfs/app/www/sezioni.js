@@ -2141,7 +2141,7 @@ function vMeteo7() {
   if (!gg.length) return `<section class="card meteo7"><div class="tit"><h2>Prossimi 7 giorni</h2></div><div class="dim">Carico le previsioni…</div></section>`;
   const tmax = Math.max(...gg.map((f) => f.temperature ?? -99)), tmin = Math.min(...gg.map((f) => f.templow ?? f.temperature ?? 99));
   const oggi = new Date().toDateString();
-  return `<section class="card meteo7"><div class="tit"><h2>Prossimi 7 giorni</h2><span class="dim" style="font-size:13px">${esc(nomeE(w))}</span></div>
+  return `<section class="card meteo7"><div class="tit"><h2>Prossimi ${gg.length} giorni</h2><span class="dim" style="font-size:13px">${esc(nomeE(w))}</span></div>
     <div class="m7-giorni">${gg.map((f) => {
       const d = new Date(f.datetime), pr = f.precipitation_probability, mx = f.temperature, mn = f.templow;
       const nome = d.toDateString() === oggi ? "Oggi" : d.toLocaleDateString("it-IT", { weekday: "short" }).replace(".", "");
