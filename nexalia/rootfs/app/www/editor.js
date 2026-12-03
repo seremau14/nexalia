@@ -96,7 +96,7 @@ function pastiglia(k) {
     case "serrature": { const c = conta(tutteId().filter((id) => dom(id) === "lock" && st(id).state === "unlocked"), "serratura aperta", "serrature aperte"); return c && { t: c[0], ic: "lucchetto", cls: "ambra", ids: c[1] }; }
     case "stampanti": { const ids = tutteId().filter((id) => dom(id) === "sensor" && /toner|ink|inchiostro|cartuccia|drum|tamburo/i.test(id + " " + (attr(id, "friendly_name") || "")) && numE(id) != null && numE(id) <= 10); return ids.length ? { t: ids.length === 1 ? nomeE(ids[0]) + " quasi finito" : ids.length + " consumabili quasi finiti", ic: "allerta", cls: "ambra", ids } : null; }
     case "aggiornamenti": { const c = conta(tutteId().filter((id) => dom(id) === "update" && st(id).state === "on"), "aggiornamento", "aggiornamenti"); return c && { t: c[0], ic: "aggiorna", cls: "", ids: c[1] }; }
-    case "luci": { const c = conta(tutteId().filter((id) => eLuce(id) && visibile(id) && st(id).state === "on"), "luce accesa", "luci accese"); return c && { t: c[0], ic: "luci", cls: "", ids: c[1] }; }
+    case "luci": { const c = conta(luciHome().filter((id) => st(id).state === "on"), "luce accesa", "luci accese"); return c && { t: c[0], ic: "luci", cls: "", ids: c[1] }; }
     case "tapparelle": { const c = conta(tutteId().filter((id) => dom(id) === "cover" && visibile(id) && ["open", "opening"].includes(st(id).state)), "tapparella aperta", "tapparelle aperte"); return c && { t: c[0], ic: "tapparelle", cls: "", ids: c[1] }; }
     case "clima": { const ids = tutteId().filter((id) => (dom(id) === "climate" && (ACCESO_CLIMA.includes(st(id).state) && attr(id, "hvac_action") !== "idle")) || (dom(id) === "water_heater" && !["off", "unavailable"].includes(st(id).state))); if (!ids.length) return null; const caldo = ids.some((id) => st(id).state === "heat" || attr(id, "hvac_action") === "heating"); return { t: ids.length === 1 ? (caldo ? "Riscaldamento acceso" : nomeE(ids[0]) + " acceso") : ids.length + " climatizzatori accesi", ic: "clima", cls: "", ids }; }
     case "prese": { const c = conta(tutteId().filter((id) => ePresa(id) && visibile(id) && st(id).state === "on"), "presa accesa", "prese accese"); return c && { t: c[0], ic: "presa", cls: "", ids: c[1] }; }
@@ -198,7 +198,7 @@ function calcolaWidget(k) {
   switch (k) {
     case "avvisi": { const acc = avvisiAccesi(); return { v: acc.length ? String(acc.length) : "Nessuno", sub: acc.length ? acc.map((x) => x.a.nome || "Avviso").join(", ") : "Tutto a posto", att: acc.length > 0, ids: acc.flatMap((x) => x.ids) }; }
     case "aggiornamenti": { const u = ids((id) => dom(id) === "update" && st(id).state === "on"); return { v: String(u.length), sub: u.length ? "da installare" : "Tutto aggiornato", att: u.length > 0, ids: u }; }
-    case "luci": { const l = ids((id) => eLuce(id) && visibile(id)); const a = l.filter((id) => st(id).state === "on"); return { v: a.length + "/" + l.length, sub: a.length === 1 ? "accesa" : a.length ? "accese" : "Tutte spente", ids: l }; }
+    case "luci": { const l = luciHome(); const a = l.filter((id) => st(id).state === "on"); return { v: a.length + "/" + l.length, sub: a.length === 1 ? "accesa" : a.length ? "accese" : "Tutte spente", ids: l }; }
     case "clima": { const c = ids((id) => dom(id) === "climate" && visibile(id)); const a = c.filter((id) => ACCESO_CLIMA.includes(st(id).state)); return { v: a.length ? a.length + (a.length > 1 ? " accesi" : " acceso") : "Spento", sub: c.length + (c.length === 1 ? " dispositivo" : " dispositivi"), ids: c }; }
     case "finestre": { const f = ids((id) => eApertura(id) && visibileStanza(id)); const a = f.filter((id) => st(id).state === "on"); return { v: a.length ? String(a.length) : "Chiuse", sub: a.length ? "aperte" : "tutte chiuse", att: a.length > 0, ids: f }; }
     case "sicurezza": { const a = statoAntifurto(); return { v: a.id ? testoAllarme(a.v) : "—", sub: a.scattato ? "ALLARME SCATTATO" : a.id ? nomeE(a.id) : "Nessuna centrale", att: a.scattato, ids: a.id ? [a.id] : [] }; }
@@ -648,3 +648,9 @@ setInterval(() => {
 
 // tema automatico: segue il cambio chiaro/scuro del dispositivo
 try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (S.cfg && (S.cfg.generali || {}).tema === "auto") applicaGenerali(); }); } catch (e) {}
+
+// le luci della home sono quelle della sezione Luci: se ne togli o ne aggiungi una in Impostazioni › Luci, cambia anche qui
+function luciHome() {
+  try { if (typeof entitaGen === "function" && typeof elementiDi === "function") return [...new Set([...entitaGen("luci"), ...elementiDi("luci").map((e) => e && e.entita)])].filter((id) => id && st(id)); } catch (e) {}
+  return tutteId().filter((id) => eLuce(id) && visibile(id));
+}

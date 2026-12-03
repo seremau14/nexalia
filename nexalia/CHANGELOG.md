@@ -1,5 +1,8 @@
 # Novità
 
+## 1.21.3
+- Le luci della home seguono la sezione Luci: se in Impostazioni › Luci togli una luce o ne aggiungi una, il riquadro Luci della home (conteggio e finestra che si apre toccandolo) cambia di conseguenza.
+
 ## 1.21.1
 - Meteo 7 giorni: se le previsioni non arrivano al primo colpo, Nexalia riprova dopo un minuto invece di aspettare mezz'ora; con le fonti meteo che non danno la probabilità di pioggia mostra i millimetri previsti.
 
