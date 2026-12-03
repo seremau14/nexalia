@@ -1,5 +1,9 @@
 # Novità
 
+## 1.20.2
+- Le persone eliminate in Impostazioni › Persone non ricompaiono più in home: la home mostra solo quelle dell'elenco. Finché l'elenco non è mai stato toccato, compaiono da sole tutte le persone di Home Assistant.
+- Singolare e plurale distinti anche nei testi rimasti («1 lettore», «1 rilevatore», «1 calendario», «1 batteria carica», «1 finestra aperta», «1 errore», «1 area», «chiede / chiedono»).
+
 ## 1.20.1
 - Corretta l'ortografia della plancia: singolare e plurale ora sono sempre giusti («1 acceso», «2 accesi», «1 luce accesa», «1 dispositivo», «1 stanza», «1 ora fa»…).
 

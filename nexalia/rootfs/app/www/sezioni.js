@@ -331,8 +331,8 @@ function vistaNonConnessi(ents) {
   const q = cercaNC.toLowerCase();
   const dv = perDispositivo(ents).filter((x) => !ign.includes(x.k)).filter((x) => !q || (x.nome + " " + x.modello + " " + x.ents.join(" ")).toLowerCase().includes(q)).sort((a, b) => Math.min(...b.ents.map((e) => new Date(st(e).last_changed))) - Math.min(...a.ents.map((e) => new Date(st(e).last_changed))));
   return `<div class="ed-cerca" style="margin-bottom:12px">${ico("comandi")}<input type="text" id="nxCercaNC" value="${esc(cercaNC)}" placeholder="Cerca per nome, tipo, marca o entità…" autocomplete="off"></div>
-    ${dv.length ? `<p class="mut">${dv.length} ${dv.length === 1 ? "dispositivo non risponde" : "dispositivi non rispondono"}.${ign.length ? ` ${ign.length} ignorati.` : ""}</p><table>${dv.map((x) => { const da = new Date(Math.min(...x.ents.map((e) => new Date(st(e).last_changed)))); return `<tr><td><b>${esc(x.nome)}</b><div class="dim" style="font-size:12px">${esc(x.modello)} · ${esc(x.area)} · ${x.ents.length} entità</div></td><td class="dim" style="white-space:nowrap">da ${esc(da.toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</td><td><button class="btn pic" data-nx-ignora="${esc(x.k)}" title="Non mostrarlo più" aria-label="Ignora">${ico("cestino", "s")}</button></td></tr>`; }).join("")}</table>` : '<p class="mut">Tutti i dispositivi rispondono.</p>'}
-    ${ign.length ? `<div class="riga" style="margin-top:10px"><button class="btn pic" data-nx-ignora-reset>Mostra di nuovo i ${ign.length} ignorati</button></div>` : ""}`;
+    ${dv.length ? `<p class="mut">${dv.length} ${dv.length === 1 ? "dispositivo non risponde" : "dispositivi non rispondono"}.${ign.length ? ` ${pl(ign.length, "ignorato", "ignorati")}.` : ""}</p><table>${dv.map((x) => { const da = new Date(Math.min(...x.ents.map((e) => new Date(st(e).last_changed)))); return `<tr><td><b>${esc(x.nome)}</b><div class="dim" style="font-size:12px">${esc(x.modello)} · ${esc(x.area)} · ${x.ents.length} entità</div></td><td class="dim" style="white-space:nowrap">da ${esc(da.toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</td><td><button class="btn pic" data-nx-ignora="${esc(x.k)}" title="Non mostrarlo più" aria-label="Ignora">${ico("cestino", "s")}</button></td></tr>`; }).join("")}</table>` : '<p class="mut">Tutti i dispositivi rispondono.</p>'}
+    ${ign.length ? `<div class="riga" style="margin-top:10px"><button class="btn pic" data-nx-ignora-reset>${ign.length === 1 ? "Mostra di nuovo l'ignorato" : `Mostra di nuovo i ${ign.length} ignorati`}</button></div>` : ""}`;
 }
 const _disegna0 = disegna;
 disegna = function () {
@@ -1113,7 +1113,7 @@ vPersoneHome = function () { try { return vPersoneHome2(); } catch (e) { console
 function vPersoneHome2() {
   const els = (((S.cfg.sez_gen || {}).persone || {}).elementi || []).filter((x) => (x.tracker && st(x.tracker)) || (x.persona && st(x.persona)));
   const coperte = new Set(els.map((x) => x.persona).filter(Boolean));
-  const lista = [...els.map((el) => ({ el, id: el.tracker && st(el.tracker) ? el.tracker : el.persona })), ...tutteId().filter((id) => dom(id) === "person" && !coperte.has(id)).map((id) => ({ el: {}, id }))];
+  const lista = [...els.map((el) => ({ el, id: el.tracker && st(el.tracker) ? el.tracker : el.persona })), ...(Array.isArray(((S.cfg.sez_gen || {}).persone || {}).elementi) ? [] : tutteId().filter((id) => dom(id) === "person" && !coperte.has(id) && !(S.cfg.nascoste || []).includes(id)).map((id) => ({ el: {}, id })))];
   if (!lista.length) return "";
   const dove = (id) => { const v = st(id).state; return v === "home" ? "In casa" : v === "not_home" ? "Fuori" : v; };
   const da = (id) => { const m = Math.round((Date.now() - new Date(st(id).last_changed)) / 60000); return m < 1 ? "ora" : m < 60 ? m + " min fa" : m < 1440 ? pl(Math.round(m / 60), "ora fa", "ore fa") : pl(Math.round(m / 1440), "giorno fa", "giorni fa"); };
@@ -1648,7 +1648,7 @@ function htmlAllerteMeteo() {
   return `<section class="meteo-allerte">${vis.map((a, ix) => `<div class="m-allerta l${a.livello}" data-nx-meteo="${esc(a.id)}" role="${a.livello === 3 ? "alert" : "status"}">
     <span class="m-ic">${icoMeteo(a)}</span>
     <div class="m-testo"><small>${LIV[a.livello]} · ${esc(a.fonte === "Meteoalarm" ? "Meteoalarm ufficiale" : "dalle previsioni")}</small><b>${esc(a.titolo)}</b><span>${esc(a.fonte === "Meteoalarm" && a.da ? "Dal " + new Date(a.da).toLocaleString("it-IT", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + (a.a ? " al " + new Date(a.a).toLocaleString("it-IT", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "") : a.testo)}</span>
-    ${meteoAperta === a.id && a.fonte === "Meteoalarm" && a.testo ? `<p class="m-dett">${esc(a.testo)}<br><small>Avvisi di MeteoAlarm (EUMETNET). Per l'Italia non sostituiscono le allerte ufficiali della Protezione Civile.</small></p>` : ""}</div>${!tutte && ix === 0 ? `<button class="m-piu" data-nx-meteo="*" title="Mostra le altre allerte" aria-label="Mostra altre ${l.length - 1} allerte">+${l.length - 1}</button>` : ""}</div>`).join("")}</section>`;
+    ${meteoAperta === a.id && a.fonte === "Meteoalarm" && a.testo ? `<p class="m-dett">${esc(a.testo)}<br><small>Avvisi di MeteoAlarm (EUMETNET). Per l'Italia non sostituiscono le allerte ufficiali della Protezione Civile.</small></p>` : ""}</div>${!tutte && ix === 0 ? `<button class="m-piu" data-nx-meteo="*" title="Mostra le altre allerte" aria-label="${l.length - 1 === 1 ? "Mostra l'altra allerta" : `Mostra altre ${l.length - 1} allerte`}">+${l.length - 1}</button>` : ""}</div>`).join("")}</section>`;
 }
 const _disegnaMeteo = disegna;
 disegna = function () {
@@ -1748,7 +1748,7 @@ pannelli = function () {
     const cp = S.cfg.antifurto_pin || {};
     const chiede = Object.keys(S.stati).filter((id) => dom(id) === "alarm_control_panel" && attr(id, "code_format"));
     return `<p class="mut">Con il PIN, dalla plancia l'antifurto si disinserisce solo dopo averlo digitato. Serve soprattutto se la tua centrale non chiede già un codice. Il PIN resta solo su questo Home Assistant, protetto.</p>
-    ${chiede.length ? `<p class="mut">${esc(chiede.map(nomeE).join(", "))} chiede già il suo codice: per ${chiede.length === 1 ? "questa centrale" : "queste centrali"} Nexalia usa quello.</p>` : ""}
+    ${chiede.length ? `<p class="mut">${esc(chiede.map(nomeE).join(", "))} ${chiede.length === 1 ? "chiede" : "chiedono"} già il ${chiede.length === 1 ? "suo" : "loro"} codice: per ${chiede.length === 1 ? "questa centrale" : "queste centrali"} Nexalia usa quello.</p>` : ""}
     <div class="voce-imp"><div><b>Stato</b><small>${cp.attivo ? "PIN attivo" : "Nessun PIN: chi usa la plancia può disinserire l'antifurto"}</small></div><span class="badge ${cp.attivo ? "casa" : "fuori"}">${cp.attivo ? "Attivo" : "Spento"}</span></div>
     ${cp.attivo ? `<label class="campo">PIN attuale<input type="password" inputmode="numeric" maxlength="8" id="nxPinVecchio" autocomplete="off"></label>` : ""}
     <label class="campo">${cp.attivo ? "Nuovo PIN" : "Scegli il PIN"}<span>Da 4 a 8 cifre</span><input type="password" inputmode="numeric" maxlength="8" id="nxPinNuovo" autocomplete="new-password"></label>
@@ -1915,7 +1915,7 @@ async function creaDiagnosi() {
     [!(predUtente && predUtente !== pn), "Plancia scelta nel profilo", predUtente === null ? "Non verificabile" : predUtente && predUtente !== pn ? "Il profilo usa " + predUtente + " (vince sulla scelta per tutti)" : "Automatica"],
     [r.non_disponibili < 10, "Dispositivi non disponibili", r.non_disponibili + " su " + r.entita],
     [!r.backup.errore, "Backup automatico", r.backup.errore ? "Errore: " + r.backup.errore : r.backup.ultimo ? "Ultimo: " + new Date(r.backup.ultimo).toLocaleString("it-IT") : "In attesa del primo"],
-    [!ERRORI_JS.length, "Errori nella pagina", ERRORI_JS.length ? ERRORI_JS.length + " errori" : "Nessuno"],
+    [!ERRORI_JS.length, "Errori nella pagina", ERRORI_JS.length ? pl(ERRORI_JS.length, "errore", "errori") : "Nessuno"],
   ];
   const testo = [
     "RAPPORTO DIAGNOSI NEXALIA", "Creato: " + new Date().toLocaleString("it-IT"), "",
