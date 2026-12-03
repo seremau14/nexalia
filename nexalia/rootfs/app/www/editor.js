@@ -323,7 +323,7 @@ function bloccoAntifurto() {
 }
 
 // ------------------------------------------------------------------ home: blocchi nell'ordine scelto
-Object.assign(RIQUADRI, { intestazione: "Intestazione col meteo", pastiglie: "Pastiglie di stato", agente: "Agente (il cerchio)", widget: "Widget", azioni: "Azioni rapide", persone_c: "Persone" });
+Object.assign(RIQUADRI, { meteo7: "Meteo 7 giorni", intestazione: "Intestazione col meteo", pastiglie: "Pastiglie di stato", agente: "Agente (il cerchio)", widget: "Widget", azioni: "Azioni rapide", persone_c: "Persone" });
 delete RIQUADRI.preferiti; // il blocco "Dispositivi" non c'è più: le entità in più vanno in Impostazioni › Le tue entità (scheda Home)
 const BLOCCHI_NUOVI = ["intestazione", "pastiglie", "agente", "widget", "azioni", "persone_c"];
 const _vAgente0 = vAgente;
@@ -343,6 +343,7 @@ vAgente = function () {
     else if (k === "widget") out += vWidget();
     else if (k === "azioni") out += vAzioniHome();
     else if (k === "persone_c") out += vPersoneHome();
+    else if (k === "meteo7") out += (typeof vMeteo7 === "function" ? vMeteo7() : "");
     else if (k === "preferiti") { const pref = (h.preferiti || []).filter((id) => st(id) && !(S.cfg.nascoste || []).includes(id)); out += `<section class="card blocco"><div class="tit"><h2>Dispositivi</h2><span class="dim" style="font-size:13px">Aggiungili con la stella o da Impostazioni › Home</span></div>${pref.length ? `<div class="tessere">${pref.map(tessera).join("")}</div>` : '<div class="dim">Nessun dispositivo: tocca la stella su una tessera.</div>'}</section>`; }
   }
   chiudiFila();
@@ -353,14 +354,14 @@ vAgente = function () {
 ordineHome = function () {
   const h = S.cfg.home || {};
   let base = (h.ordine || h.riquadri || []).filter((k) => RIQUADRI[k] && k !== "persone");
-  if (!h.blocchi_nuovi) base = ["intestazione", "pastiglie", "persone_c", "agente", ...base, "widget", "azioni"].filter((k, i, a) => a.indexOf(k) === i);
+  if (!h.blocchi_nuovi) base = ["intestazione", "meteo7", "pastiglie", "persone_c", "agente", ...base, "widget", "azioni"].filter((k, i, a) => a.indexOf(k) === i);
   return [...base, ...Object.keys(RIQUADRI).filter((k) => !base.includes(k) && k !== "persone")];
 };
 salvaHome = function (riquadri, ordine) {
   const att = ordine.filter((k) => riquadri.includes(k) || k === "agente");
   return salvaCfg({ home: { ...S.cfg.home, riquadri: att, ordine, blocchi_nuovi: true } }).then(disegna);
 };
-const homeAttivi = () => { const h = S.cfg.home || {}; return h.blocchi_nuovi ? (h.riquadri || []) : ["intestazione", "pastiglie", "persone_c", "agente", ...(h.riquadri || []).filter((k) => k !== "persone"), "widget", "azioni"]; };
+const homeAttivi = () => { const h = S.cfg.home || {}; return h.blocchi_nuovi ? (h.riquadri || []) : ["intestazione", "meteo7", "pastiglie", "persone_c", "agente", ...(h.riquadri || []).filter((k) => k !== "persone"), "widget", "azioni"]; };
 
 // stanze mostrate in home
 const _stanze0 = stanze;

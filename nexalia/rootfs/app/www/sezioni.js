@@ -242,7 +242,7 @@ async function caricaPrevisioni(w) {
   if (cachePrev.id === w && Date.now() - cachePrev.t < 30 * 60000) return;
   cachePrev = { id: w, t: Date.now(), daily: [], hourly: [] };
   try { const [a, b] = await Promise.all([api("api/previsioni?tipo=daily&id=" + encodeURIComponent(w)), api("api/previsioni?tipo=hourly&id=" + encodeURIComponent(w))]); cachePrev.daily = a.previsioni || []; cachePrev.hourly = b.previsioni || []; } catch (e) {}
-  if (S.scheda === "meteo") disegna();
+  if (S.scheda === "meteo" || S.scheda === "agente") disegna();
 }
 function vistaMeteo(c) {
   const cc = c.campi || {}, w = cc.meteo && st(cc.meteo) ? cc.meteo : tutteId().find((e) => dom(e) === "weather");
@@ -1959,6 +1959,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.21.0", voci: [
+    { tit: "Meteo dei prossimi 7 giorni in home", img: "novita/meteo7.webp", testo: "Un riquadro con le previsioni della settimana: icona del tempo, massima e minima e probabilità di pioggia giorno per giorno. Si attiva e si sposta in Impostazioni › Home." },
+  ] },
   { v: "1.20.0", voci: [
     { tit: "Campanello in primo piano", img: "novita/campanello.webp", testo: "Quando suonano alla porta, la telecamera dell'ingresso compare a tutto schermo su ogni plancia, anche dal salvaschermo, con il pulsante Apri. Si sceglie in Impostazioni › Campanello." },
     { tit: "Notifiche sul telefono", img: "novita/notifiche.webp", testo: "Gli avvisi della plancia arrivano sullo smartphone con l'app Home Assistant: campanello con la foto, antifurto, allerte meteo, rientri a casa. Scegli cosa ricevere e il silenzio notturno in Impostazioni › Notifiche sul telefono." },
@@ -2109,3 +2112,43 @@ pannelli = function () {
   } };
   return P;
 };
+
+
+// ================================================================== Meteo 7 giorni in home
+const M7_ICO = {
+  sole: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="9" fill="#FFC53D"/><g stroke="#FFC53D" stroke-width="3" stroke-linecap="round"><path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M10.6 37.4l3.5-3.5M33.9 14.1l3.5-3.5"/></g></svg>',
+  luna: '<svg viewBox="0 0 48 48"><path d="M31 9a15 15 0 1 0 8 26 13 13 0 0 1-8-26z" fill="#C9D6F2"/></svg>',
+  nuvola: '<svg viewBox="0 0 48 48"><path d="M14 36a8 8 0 0 1-.8-16A11 11 0 0 1 34.5 18 8.5 8.5 0 0 1 35 36z" fill="#AEB9C9"/></svg>',
+  poco: '<svg viewBox="0 0 48 48"><circle cx="18" cy="17" r="7" fill="#FFC53D"/><g stroke="#FFC53D" stroke-width="2.6" stroke-linecap="round"><path d="M18 4v3M5 17h3M8.8 7.8l2.1 2.1M27.2 7.8l-2.1 2.1"/></g><path d="M17 39a7 7 0 0 1-.7-14A10 10 0 0 1 35.5 24 7.5 7.5 0 0 1 36 39z" fill="#C3CCD9"/></svg>',
+  pioggia: '<svg viewBox="0 0 48 48"><path d="M14 30a8 8 0 0 1-.8-16A11 11 0 0 1 34.5 12 8.5 8.5 0 0 1 35 30z" fill="#9AA7B8"/><g stroke="#4FA8FF" stroke-width="3" stroke-linecap="round"><path d="M17 35l-2 5M25 35l-2 5M33 35l-2 5"/></g></svg>',
+  temporale: '<svg viewBox="0 0 48 48"><path d="M14 29a8 8 0 0 1-.8-16A11 11 0 0 1 34.5 11 8.5 8.5 0 0 1 35 29z" fill="#7F8DA1"/><path d="M25 27l-6 10h6l-3 8 9-12h-6l3-6z" fill="#FFC53D"/></svg>',
+  neve: '<svg viewBox="0 0 48 48"><path d="M14 29a8 8 0 0 1-.8-16A11 11 0 0 1 34.5 11 8.5 8.5 0 0 1 35 29z" fill="#B7C3D3"/><g fill="#E8F2FF"><circle cx="17" cy="37" r="2.4"/><circle cx="25" cy="40" r="2.4"/><circle cx="33" cy="37" r="2.4"/></g></svg>',
+  nebbia: '<svg viewBox="0 0 48 48"><g stroke="#AEB9C9" stroke-width="3.2" stroke-linecap="round"><path d="M9 18h30M6 25h36M11 32h26"/></g></svg>',
+  vento: '<svg viewBox="0 0 48 48"><g stroke="#AEB9C9" stroke-width="3.2" stroke-linecap="round" fill="none"><path d="M6 18h24a5 5 0 1 0-5-5M6 26h32a5 5 0 1 1-5 5M6 34h14"/></g></svg>',
+};
+const m7Icona = (c) => ({ sunny: "sole", "clear-night": "luna", partlycloudy: "poco", cloudy: "nuvola", rainy: "pioggia", pouring: "pioggia", lightning: "temporale", "lightning-rainy": "temporale", snowy: "neve", "snowy-rainy": "neve", hail: "neve", fog: "nebbia", windy: "vento", "windy-variant": "vento" }[c] || "nuvola");
+function meteoEntita() {
+  const p = S.cfg.pastiglie || {}, mc = ((((S.cfg.sez_gen || {}).meteo || {}).campi) || {}).meteo;
+  return [p.meteo, mc, ...tutteId().filter((x) => dom(x) === "weather")].find((x) => x && st(x));
+}
+function vMeteo7() {
+  const w = meteoEntita();
+  if (!w) return "";
+  caricaPrevisioni(w);
+  const gg = (cachePrev.id === w ? cachePrev.daily : []).slice(0, 7);
+  if (!gg.length) return `<section class="card meteo7"><div class="tit"><h2>Prossimi 7 giorni</h2></div><div class="dim">Carico le previsioni…</div></section>`;
+  const tmax = Math.max(...gg.map((f) => f.temperature ?? -99)), tmin = Math.min(...gg.map((f) => f.templow ?? f.temperature ?? 99));
+  const oggi = new Date().toDateString();
+  return `<section class="card meteo7"><div class="tit"><h2>Prossimi 7 giorni</h2><span class="dim" style="font-size:13px">${esc(nomeE(w))}</span></div>
+    <div class="m7-giorni">${gg.map((f) => {
+      const d = new Date(f.datetime), pr = f.precipitation_probability, mx = f.temperature, mn = f.templow;
+      const nome = d.toDateString() === oggi ? "Oggi" : d.toLocaleDateString("it-IT", { weekday: "short" }).replace(".", "");
+      const da = mn != null && tmax > tmin ? ((mn - tmin) / (tmax - tmin)) * 100 : 0, a = mx != null && tmax > tmin ? ((mx - tmin) / (tmax - tmin)) * 100 : 100;
+      const piove = pr != null ? pr : f.precipitation != null && f.precipitation > 0 ? null : 0;
+      return `<div class="m7-g" title="${esc(METEO[f.condition] || f.condition || "")}"><small>${esc(nome)}</small><i class="m7-ic">${M7_ICO[m7Icona(f.condition)]}</i>
+        <b>${mx != null ? Math.round(mx) + "°" : "—"}</b><span class="m7-min">${mn != null ? Math.round(mn) + "°" : ""}</span>
+        <span class="m7-barra"><i style="left:${da}%;right:${100 - a}%"></i></span>
+        <span class="m7-pioggia ${pr >= 50 ? "alta" : ""}">${pr != null ? `${M7_GOCCIA}${Math.round(pr)}%` : f.precipitation ? `${M7_GOCCIA}${fmt1(f.precipitation)} mm` : "&nbsp;"}</span></div>`;
+    }).join("")}</div></section>`;
+}
+const M7_GOCCIA = '<svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="currentColor"/></svg>';

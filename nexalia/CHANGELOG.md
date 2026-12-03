@@ -1,5 +1,8 @@
 # Novità
 
+## 1.21.0
+- **Meteo 7 giorni in home**: nuovo riquadro con le previsioni della settimana di Home Assistant, con icone del tempo, massima e minima e probabilità di pioggia (o millimetri, se la fonte meteo non dà la probabilità). Si attiva e si sposta in Impostazioni › Home; nelle installazioni nuove compare sotto l'intestazione.
+
 ## 1.20.4
 - Barra in fondo sul telefono: tutti i tasti ora stanno nello schermo, anche Impostazioni. Con più di 6 tasti si vedono solo le icone.
 
