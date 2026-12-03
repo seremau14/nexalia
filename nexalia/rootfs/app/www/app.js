@@ -55,6 +55,23 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dom = (id) => id.split(".")[0];
 const st = (id) => S.stati[id];
+// «in casa»: lo stato home di Home Assistant, ma anche una zona creata dall'utente per la casa
+// (chiamata Casa/Home, oppure che si sovrappone alla zona Casa di Home Assistant)
+function distM(a1, o1, a2, o2) { const r = Math.PI / 180, x = (o2 - o1) * r * Math.cos(((a1 + a2) / 2) * r), y = (a2 - a1) * r; return Math.sqrt(x * x + y * y) * 6371000; }
+function NOMI_CASA(stati) {
+  const h = stati["zone.home"], ha = (h && h.attributes) || {}, out = new Set(["home"]);
+  for (const [id, z] of Object.entries(stati)) {
+    if (!id.startsWith("zone.")) continue;
+    const a = z.attributes || {}, n = String(a.friendly_name || "").trim();
+    if (!n) continue;
+    if (id === "zone.home" || /^(casa|home|a casa|la mia casa|mia casa)$/i.test(n)) { out.add(n); continue; }
+    if (ha.latitude != null && a.latitude != null && distM(ha.latitude, ha.longitude, a.latitude, a.longitude) < (Number(a.radius) || 100) + (Number(ha.radius) || 100)) out.add(n);
+  }
+  return out;
+}
+const statoInCasa = (v) => NOMI_CASA(S.stati).has(v);
+const inCasa = (id) => !!st(id) && statoInCasa(st(id).state);
+const doveTesto = (v, fuori = "Fuori") => statoInCasa(v) ? "In casa" : v === "not_home" ? fuori : v;
 const pl = (n, uno, molti) => n + " " + (Number(n) === 1 ? uno : molti);
 const pers = (id) => (S.cfg && S.cfg.personalizza && S.cfg.personalizza[id]) || {};
 function nomeE(id) {
@@ -281,7 +298,7 @@ const KPI = ["consumo", "persone", "aperture", "allarme", "meteo", "raccolta"];
 const METEO = { "clear-night": "Sereno", cloudy: "Nuvoloso", fog: "Nebbia", hail: "Grandine", lightning: "Temporale", "lightning-rainy": "Temporale", partlycloudy: "Poco nuvoloso", pouring: "Pioggia forte", rainy: "Pioggia", snowy: "Neve", "snowy-rainy": "Nevischio", sunny: "Sole", windy: "Vento", "windy-variant": "Vento", exceptional: "Allerta" };
 function riquadroKpi(k) {
   if (k === "consumo") { const c = S.cfg.energia.casa ? watt(S.cfg.energia.casa) : null; return [RIQUADRI[k], c != null ? fmtW(c) : "—", "energia"]; }
-  if (k === "persone") { const p = Object.values(S.stati).filter((x) => x.entity_id.startsWith("person.")); const n = p.filter((x) => x.state === "home").length; return [RIQUADRI[k], p.length ? n + " su " + p.length : "—", "persone"]; }
+  if (k === "persone") { const p = Object.values(S.stati).filter((x) => x.entity_id.startsWith("person.")); const n = p.filter((x) => statoInCasa(x.state)).length; return [RIQUADRI[k], p.length ? n + " su " + p.length : "—", "persone"]; }
   if (k === "aperture") { const a0 = Object.keys(S.stati).filter((id) => eApertura(id) && visibileStanza(id)); const a = typeof perSez === "function" ? perSez("finestre", a0, (id) => eApertura(id)) : a0; const o = a.filter((id) => st(id).state === "on").length; return [RIQUADRI[k], a.length ? (o ? o + (o === 1 ? " aperta" : " aperte") : "Tutte chiuse") : "—", "finestra"]; }
   if (k === "allarme") { const a = Object.keys(S.stati).find((id) => dom(id) === "alarm_control_panel"); return [RIQUADRI[k], a ? testoAllarme(st(a).state) : "Nessuno", "sicurezza"]; }
   if (k === "meteo") { const w = Object.keys(S.stati).find((id) => dom(id) === "weather"); if (!w) return [RIQUADRI[k], "—", "meteo"]; const t = attr(w, "temperature"); return [RIQUADRI[k], (METEO[st(w).state] || st(w).state) + (t != null ? " · " + fmt1(t) + "°" : ""), "meteo"]; }
@@ -561,7 +578,7 @@ const COLORI = ["#5AB0FF", "#B48CFF", "#4CC38A", "#FFB454", "#FF8A80", "#5EE1D6"
 function vPersone() {
   const p = Object.keys(S.stati).filter((id) => dom(id) === "person");
   const zone = Object.keys(S.stati).filter((id) => dom(id) === "zone");
-  return `<section class="card"><h2>Persone</h2><div class="persone">${p.map((id, i) => { const v = st(id).state; const n = nomeE(id); return `<div class="pers"><div class="avatar" style="background:${COLORI[i % COLORI.length]}">${esc(n.charAt(0).toUpperCase())}</div><div style="flex:1"><b style="font-size:16px">${esc(n)}</b><div class="dim" style="font-size:13px">Da ${ora(st(id).last_changed)}</div></div><span class="badge ${v === "home" ? "casa" : "fuori"}">${v === "home" ? "In casa" : v === "not_home" ? "Fuori casa" : esc(v)}</span></div>`; }).join("") || '<div class="vuoto">Nessuna persona configurata in Home Assistant. Aggiungile in Impostazioni › Persone di Home Assistant e collega l\'app sul telefono.</div>'}</div>
+  return `<section class="card"><h2>Persone</h2><div class="persone">${p.map((id, i) => { const v = st(id).state; const n = nomeE(id); return `<div class="pers"><div class="avatar" style="background:${COLORI[i % COLORI.length]}">${esc(n.charAt(0).toUpperCase())}</div><div style="flex:1"><b style="font-size:16px">${esc(n)}</b><div class="dim" style="font-size:13px">Da ${ora(st(id).last_changed)}</div></div><span class="badge ${statoInCasa(v) ? "casa" : "fuori"}">${esc(doveTesto(v, "Fuori casa"))}</span></div>`; }).join("") || '<div class="vuoto">Nessuna persona configurata in Home Assistant. Aggiungile in Impostazioni › Persone di Home Assistant e collega l\'app sul telefono.</div>'}</div>
     ${zone.length ? `<div class="gruppo">Zone</div><div class="riga">${zone.map((id) => `<span class="badge blu">${esc(nomeE(id))}${attr(id, "persons") ? " · " + attr(id, "persons").length : ""}</span>`).join("")}</div>` : ""}
   </section>`;
 }

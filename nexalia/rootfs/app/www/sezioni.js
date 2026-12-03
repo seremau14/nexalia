@@ -1118,10 +1118,10 @@ function vPersoneHome2() {
   // la presenza viene dalla persona di Home Assistant (che unisce GPS, Wi-Fi e altri tracker), come nella pagina Persone; il tracker scelto serve per batteria e dettagli, o se la persona manca
   const lista = [...els.map((el) => ({ el, id: el.persona && st(el.persona) ? el.persona : el.tracker })), ...(Array.isArray(((S.cfg.sez_gen || {}).persone || {}).elementi) ? [] : tutteId().filter((id) => dom(id) === "person" && !coperte.has(id) && !(S.cfg.nascoste || []).includes(id)).map((id) => ({ el: {}, id })))];
   if (!lista.length) return "";
-  const dove = (id) => { const v = st(id).state; return v === "home" ? "In casa" : v === "not_home" ? "Fuori" : v; };
+  const dove = (id) => doveTesto(st(id).state);
   const da = (id) => { const m = Math.round((Date.now() - new Date(st(id).last_changed)) / 60000); return m < 1 ? "ora" : m < 60 ? m + " min fa" : m < 1440 ? pl(Math.round(m / 60), "ora fa", "ore fa") : pl(Math.round(m / 1440), "giorno fa", "giorni fa"); };
   return `<section class="persone-home">${lista.map(({ el, id }) => {
-    const casa = st(id).state === "home", nome = el.nome || nomeE(id), b = batteriaDi(el, id);
+    const casa = inCasa(id), nome = el.nome || nomeE(id), b = batteriaDi(el, id);
     const extra = [el.orologio && st(el.orologio) ? "⌚ " + testoStato(el.orologio) : "", !casa && el.rientro && st(el.rientro) ? "a casa in " + testoStato(el.rientro) : !casa && el.distanza && st(el.distanza) ? testoStato(el.distanza) + " da casa" : ""].filter(Boolean).join(" · ");
     return `<div class="persona-c ${casa ? "casa" : ""}"><div class="avatar av-anim">${avatarPersona(el, id, nome, casa)}</div><div style="min-width:0"><b>${esc(nome)}</b><span class="badge ${casa ? "casa" : "fuori"}">${esc(dove(id))}</span><div class="pers-info">${b ? pillolaBatteria(b) : ""}<small>${da(id)}${extra ? " · " + esc(extra) : ""}</small></div></div></div>`;
   }).join("")}</section>`;

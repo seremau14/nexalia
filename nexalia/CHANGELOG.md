@@ -1,5 +1,8 @@
 # Novità
 
+## 1.21.7
+- Persone: chi ha creato in Home Assistant una zona propria per la casa (per esempio «CASA», o una zona sopra la casa) ora risulta «In casa» ovunque: home, pagina Persone, riquadri, avvisi di rientro e controllo «tutti fuori». Prima la home diceva «Fuori» e la pagina Persone mostrava il nome della zona.
+
 ## 1.21.6
 - Persone in home: «In casa» / «Fuori» ora viene dalla persona di Home Assistant, come nella pagina Persone (che unisce GPS, Wi-Fi e gli altri tracker). Prima, se in Impostazioni › Persone era scelto il tracker del telefono, la home poteva dire «Fuori» mentre la persona era in casa. Il tracker scelto resta usato per la batteria.
 

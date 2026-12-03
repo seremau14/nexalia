@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.21.6";
+const VERSIONE = "1.21.7";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -390,11 +390,12 @@ function agenteCambio(id, vecchio, nuovo) {
   if (!nuovo || !vecchio || vecchio.state === nuovo.state) return;
   const d = dominio(id), c = classe(id), stanza = areaDi(id), s = nuovo.state;
   if (d === "person") {
-    if (s === "home") { annota({ icona: "persone", titolo: nome(id) + " è rientrato a casa", stanza: "Casa" }); annunciaEcho(nome(id) + " è arrivato a casa", "persone"); aiTelefoni("Nexalia", nome(id) + " è rientrato a casa", "persone").catch(() => {}); }
-    else if (vecchio.state === "home") {
+    if (statoCasa(s) && statoCasa(vecchio.state)) return;
+    if (statoCasa(s)) { annota({ icona: "persone", titolo: nome(id) + " è rientrato a casa", stanza: "Casa" }); annunciaEcho(nome(id) + " è arrivato a casa", "persone"); aiTelefoni("Nexalia", nome(id) + " è rientrato a casa", "persone").catch(() => {}); }
+    else if (statoCasa(vecchio.state)) {
       annota({ icona: "persone", titolo: nome(id) + " è uscito", testo: s !== "not_home" ? "Ora è in " + s : "", stanza: "Casa" });
       const tutti = Object.values(ha.stati).filter((x) => x.entity_id.startsWith("person."));
-      if (tutti.length && tutti.every((p) => p.state !== "home")) uscitiTutti();
+      if (tutti.length && tutti.every((p) => !statoCasa(p.state))) uscitiTutti();
     }
   } else if (d === "binary_sensor" && PERICOLI[c] && s === "on") {
     const v = annota({ tipo: "avviso", icona: "allerta", titolo: "Rilevato " + PERICOLI[c] + (stanza ? " in " + stanza.toLowerCase() : ""), testo: nome(id), stanza });
@@ -444,7 +445,22 @@ function chiedi(r) {
   return v;
 }
 function chiudiRichiesta(chiave) { if (richieste.delete(chiave)) inviaSSE("richieste", [...richieste.values()]); }
-const tuttiFuori = () => { const p = Object.values(ha.stati).filter((x) => x.entity_id.startsWith("person.")); return p.length > 0 && p.every((x) => x.state !== "home"); };
+// «in casa»: lo stato home di Home Assistant, ma anche una zona creata dall'utente per la casa
+// (chiamata Casa/Home, oppure che si sovrappone alla zona Casa di Home Assistant)
+function distM(a1, o1, a2, o2) { const r = Math.PI / 180, x = (o2 - o1) * r * Math.cos(((a1 + a2) / 2) * r), y = (a2 - a1) * r; return Math.sqrt(x * x + y * y) * 6371000; }
+function NOMI_CASA(stati) {
+  const h = stati["zone.home"], ha = (h && h.attributes) || {}, out = new Set(["home"]);
+  for (const [id, z] of Object.entries(stati)) {
+    if (!id.startsWith("zone.")) continue;
+    const a = z.attributes || {}, n = String(a.friendly_name || "").trim();
+    if (!n) continue;
+    if (id === "zone.home" || /^(casa|home|a casa|la mia casa|mia casa)$/i.test(n)) { out.add(n); continue; }
+    if (ha.latitude != null && a.latitude != null && distM(ha.latitude, ha.longitude, a.latitude, a.longitude) < (Number(a.radius) || 100) + (Number(ha.radius) || 100)) out.add(n);
+  }
+  return out;
+}
+const statoCasa = (v) => NOMI_CASA(ha.stati).has(v);
+const tuttiFuori = () => { const p = Object.values(ha.stati).filter((x) => x.entity_id.startsWith("person.")); return p.length > 0 && p.every((x) => !statoCasa(x.state)); };
 const centrale = () => { const c = (config.antifurto || {}).entita; if (c && ha.stati[c]) return c; const x = Object.values(ha.stati).find((y) => y.entity_id.startsWith("alarm_control_panel.")); return x ? x.entity_id : null; };
 const apertureAperte = () => Object.values(ha.stati).filter((x) => x.entity_id.startsWith("binary_sensor.") && ["window", "door", "garage_door"].includes(x.attributes.device_class) && x.state === "on" && !accessorio(x.entity_id));
 function controllaUscita() {
