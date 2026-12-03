@@ -908,3 +908,11 @@ body.vetro .btn.a,body.vetro.chiaro .btn.a{background:var(--ambra);border-color:
 body.vetro .btn.r{color:var(--rosso);border-color:rgba(255,120,110,.45)}
 body.vetro .btn:disabled{opacity:.45}
 body.vetro.chiaro .btn:disabled{color:#5b6b7d}
+/* barra in fondo: sul telefono tutti i tasti stanno nello schermo (Impostazioni sempre visibile) */
+@media (max-width:600px){
+  .barra-rapida{left:12px;right:12px;transform:none;max-width:none;justify-content:space-between}
+  .barra-rapida button{flex:1 1 0;min-width:0;padding:8px 2px 6px}
+  .barra-rapida button span{max-width:100%}
+  .barra-rapida:has(button:nth-child(7)) button span{display:none}
+  .barra-rapida:has(button:nth-child(7)) button{padding:10px 0}
+}

@@ -1,5 +1,8 @@
 # Novità
 
+## 1.20.4
+- Barra in fondo sul telefono: tutti i tasti ora stanno nello schermo, anche Impostazioni. Con più di 6 tasti si vedono solo le icone.
+
 ## 1.20.3
 - Temi Vetro: le finestre (icone, PIN dell'antifurto, allerte, impostazioni) ora hanno uno sfondo pieno e si leggono bene; la barra in alto, la barra in fondo e l'intestazione delle impostazioni non lasciano più vedere i contenuti che scorrono sotto. I pulsanti principali restano colorati.
 
