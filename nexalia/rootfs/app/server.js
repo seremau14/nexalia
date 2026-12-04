@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.21.7";
+const VERSIONE = "1.22.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -330,6 +330,7 @@ const pannelloURL = () => "/" + String(process.env.HOSTNAME || "nexalia").replac
 const NT_PREDEF = { telefoni: [], categorie: ["urgenti", "sicurezza", "campanello", "meteo", "casa"], notte: false, notte_da: "23:00", notte_a: "07:00" };
 const cfgNT = () => ({ ...NT_PREDEF, ...(config.notifiche_tel || {}) });
 async function aiTelefoni(titolo, testo, categoria, extra = {}) {
+  if (!completa()) return 0;
   const c = cfgNT(), tel = (c.telefoni || []).filter((t) => telefoniNotify().includes(t));
   if (!tel.length || !(c.categorie || []).includes(categoria)) return 0;
   if (c.notte && categoria !== "urgenti" && categoria !== "campanello" && inFascia(c.notte_da, c.notte_a, adesso().hhmm)) return 0;
@@ -344,7 +345,7 @@ async function aiTelefoni(titolo, testo, categoria, extra = {}) {
 }
 async function notifica(titolo, testo, categoria = "casa", extra) {
   annunciaEcho(testo || titolo, categoria);
-  if (cfgNT().telefoni.length) { await aiTelefoni(titolo, testo, categoria, extra); return; }
+  if (completa() && cfgNT().telefoni.length) { await aiTelefoni(titolo, testo, categoria, extra); return; }
   const n = config.agente.notifica;
   try {
     if (n && n.startsWith("notify.")) await servizio("notify", n.slice(7), { title: titolo, message: testo });
@@ -370,6 +371,7 @@ function campanelloRilevato() {
 }
 let ultimoDlin = 0;
 function controllaCampanello(id, vecchio, nuovo) {
+  if (!completa()) return;
   const c = cfgCB(); if (c.attivo === false) return;
   const r = campanelloRilevato(); if (!r.campanello || id !== r.campanello || !nuovo || !vecchio) return;
   const d = id.split(".")[0];
@@ -1058,11 +1060,13 @@ async function api(req, res, p) {
   if (p === "/api/notifiche/prova" && req.method === "POST") {
     if (!puoConfigurare(req)) return json(res, { ok: false, errore: "Solo l'amministratore della plancia" }, 403);
     const b = await corpo(req), t = String(b.telefono || "");
+    if (!completa()) return json(res, { ok: false, errore: "Le notifiche sul telefono sono incluse nella licenza completa" }, 403);
     if (!telefoniNotify().includes(t)) return json(res, { ok: false, errore: "Telefono non trovato" }, 400);
     try { await servizio("notify", t, { title: "Nexalia", message: "Prova riuscita: le notifiche della plancia arrivano su questo telefono 👋", data: { url: pannelloURL(), clickAction: pannelloURL(), group: "nexalia-prova" } }); return json(res, { ok: true }); }
     catch (e) { return json(res, { ok: false, errore: e.message }, 400); }
   }
   if (p === "/api/campanello/prova" && req.method === "POST") {
+    if (!completa()) return json(res, { ok: false, errore: "Il campanello in primo piano è incluso nella licenza completa" }, 403);
     const c = cfgCB(), r = campanelloRilevato();
     inviaSSE("campanello", { ...r, durata: Number(c.durata) || 60, suono: c.suono !== false, t: Date.now(), prova: true });
     return json(res, { ok: true });

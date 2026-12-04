@@ -933,3 +933,10 @@ body.vetro.chiaro .btn:disabled{color:#5b6b7d}
 .m7-pioggia{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:#6FB6FF;min-height:16px}
 .m7-pioggia.alta{color:#3D9BFF}
 @media (max-width:600px){.meteo7 .m7-giorni{grid-template-columns:repeat(7,64px)}}
+/* riquadro «con la licenza completa» */
+.blocco-lic{display:flex;align-items:center;gap:14px;padding:4px 2px}
+.blocco-lic > .ic{width:28px;height:28px;color:var(--blu);flex:0 0 28px}
+.blocco-lic div{flex:1;min-width:0}
+.blocco-lic b{display:block;font-size:15px}
+.blocco-lic small{display:block;color:var(--mut);font-size:13px;margin-top:3px;line-height:1.4}
+@media (max-width:600px){.blocco-lic{flex-wrap:wrap}.blocco-lic .btn{width:100%}}

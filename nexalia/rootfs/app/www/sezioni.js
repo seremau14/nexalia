@@ -1963,11 +1963,11 @@ document.addEventListener("click", async (ev) => {
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
   { v: "1.21.0", voci: [
-    { tit: "Meteo dei prossimi 7 giorni in home", img: "novita/meteo7.webp", testo: "Un riquadro con le previsioni della settimana: icona del tempo, massima e minima e probabilità di pioggia giorno per giorno. Si attiva e si sposta in Impostazioni › Home." },
+    { licenza: true, tit: "Meteo dei prossimi 7 giorni in home", img: "novita/meteo7.webp", testo: "Un riquadro con le previsioni della settimana: icona del tempo, massima e minima e probabilità di pioggia giorno per giorno. Si attiva e si sposta in Impostazioni › Home." },
   ] },
   { v: "1.20.0", voci: [
-    { tit: "Campanello in primo piano", img: "novita/campanello.webp", testo: "Quando suonano alla porta, la telecamera dell'ingresso compare a tutto schermo su ogni plancia, anche dal salvaschermo, con il pulsante Apri. Si sceglie in Impostazioni › Campanello." },
-    { tit: "Notifiche sul telefono", img: "novita/notifiche.webp", testo: "Gli avvisi della plancia arrivano sullo smartphone con l'app Home Assistant: campanello con la foto, antifurto, allerte meteo, rientri a casa. Scegli cosa ricevere e il silenzio notturno in Impostazioni › Notifiche sul telefono." },
+    { licenza: true, tit: "Campanello in primo piano", img: "novita/campanello.webp", testo: "Quando suonano alla porta, la telecamera dell'ingresso compare a tutto schermo su ogni plancia, anche dal salvaschermo, con il pulsante Apri. Si sceglie in Impostazioni › Campanello." },
+    { licenza: true, tit: "Notifiche sul telefono", img: "novita/notifiche.webp", testo: "Gli avvisi della plancia arrivano sullo smartphone con l'app Home Assistant: campanello con la foto, antifurto, allerte meteo, rientri a casa. Scegli cosa ricevere e il silenzio notturno in Impostazioni › Notifiche sul telefono." },
   ] },
   { v: "1.19.0", voci: [
     { tit: "Icone personalizzate", img: "novita/icone.webp", testo: "Una libreria di oltre 80 icone divise per categoria: tieni premuta una tessera e scegli l'icona giusta per ogni dispositivo, dalla piantana al forno, dal garage all'acquario." },
@@ -2028,7 +2028,7 @@ function dlin() {
 }
 function chiudiCampanello() { clearInterval(cbTimer); clearTimeout(cbChiudi); cbTimer = cbChiudi = null; const o = document.getElementById("nxCampanello"); if (o) o.remove(); }
 window.nxCampanello = function (d) {
-  if (!d || (cbSpentoQui() && !d.prova)) return;
+  if (!d || !completa() || (cbSpentoQui() && !d.prova)) return;
   const s = document.getElementById("salvaschermo"); if (s) s.hidden = true;
   try { if (window.fully && window.fully.turnScreenOn) window.fully.turnScreenOn(); } catch (e) {}
   if (typeof riarmaRiposo === "function") riarmaRiposo();
@@ -2087,6 +2087,7 @@ const _pannelliCbNt = pannelli;
 pannelli = function () {
   const P = _pannelliCbNt();
   P.campanello = { cat: "sicurezza", ic: "campana", tit: "Campanello", kw: "campanello porta citofono suonano telecamera tutto schermo primo piano videocitofono doorbell", html: () => {
+    if (!completa()) return bloccoCompleta("Il campanello in primo piano è incluso nella licenza completa", "Quando suonano alla porta la telecamera compare a tutto schermo su ogni plancia, con il pulsante Apri e la foto sul telefono.");
     if (cbRilevato === null) { cbRilevato = undefined; setTimeout(caricaRilevato, 0); }
     const c = cbCfg(), r = cbRilevato || {};
     return `<p class="mut">Quando suonano alla porta, su ogni schermo con la plancia aperta compare a tutto schermo la telecamera dell'ingresso, anche dal salvaschermo. Se hai le notifiche sul telefono, arriva anche lì con la foto.</p>
@@ -2101,6 +2102,7 @@ pannelli = function () {
     <div class="riga" style="margin-top:12px"><button class="btn p" data-nx-cb-prova>Prova adesso</button></div>`;
   } };
   P.notifiche_tel = { cat: "avvisi", ic: "campana", tit: "Notifiche sul telefono", kw: "notifiche telefono smartphone cellulare push app companion iphone android avvisi", html: () => {
+    if (!completa()) return bloccoCompleta("Le notifiche sul telefono sono incluse nella licenza completa", "Campanello con la foto, antifurto, allerte meteo e rientri a casa direttamente sullo smartphone, anche fuori casa.");
     if (ntTelefoni === null) { ntTelefoni = undefined; setTimeout(caricaRilevato, 0); }
     const c = ntCfg(), tel = ntTelefoni || [];
     return `<p class="mut">Gli avvisi della plancia arrivano sul telefono tramite l'app Home Assistant (iPhone o Android), anche quando sei fuori casa. Toccando la notifica si apre la plancia.</p>
@@ -2134,9 +2136,11 @@ function meteoEntita() {
   const p = S.cfg.pastiglie || {}, mc = ((((S.cfg.sez_gen || {}).meteo || {}).campi) || {}).meteo;
   return [p.meteo, mc, ...tutteId().filter((x) => dom(x) === "weather")].find((x) => x && st(x));
 }
+const bloccoCompleta = (tit, testo) => `<div class="blocco-lic">${ico("lucchetto")}<div><b>${tit}</b><small>${testo}</small></div><button class="btn p" data-nx-nov-licenza>Scopri la licenza</button></div>`;
 function vMeteo7() {
   const w = meteoEntita();
   if (!w) return "";
+  if (!completa()) return `<section class="card meteo7">${bloccoCompleta("Meteo dei prossimi 7 giorni", "Icone, massime e minime e probabilità di pioggia di tutta la settimana · con la licenza completa")}</section>`;
   caricaPrevisioni(w);
   const gg = (cachePrev.id === w ? cachePrev.daily : []).slice(0, 7);
   if (!gg.length) return `<section class="card meteo7"><div class="tit"><h2>Prossimi 7 giorni</h2></div><div class="dim">Carico le previsioni…</div></section>`;

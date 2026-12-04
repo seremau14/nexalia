@@ -1,5 +1,8 @@
 # Novità
 
+## 1.22.0
+- **Campanello in primo piano**, **notifiche sul telefono** e **meteo dei prossimi 7 giorni** sono ora inclusi nella licenza completa. Senza licenza, al loro posto compare un riquadro con il lucchetto e il pulsante «Scopri la licenza»; gli avvisi continuano ad arrivare come prima (Echo e notifiche di Home Assistant).
+
 ## 1.21.7
 - Persone: chi ha creato in Home Assistant una zona propria per la casa (per esempio «CASA», o una zona sopra la casa) ora risulta «In casa» ovunque: home, pagina Persone, riquadri, avvisi di rientro e controllo «tutti fuori». Prima la home diceva «Fuori» e la pagina Persone mostrava il nome della zona.
 
