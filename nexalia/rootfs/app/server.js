@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.22.0";
+const VERSIONE = "1.23.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -291,6 +291,7 @@ function collegaHA() {
           inviaSSE("stato", { id: entity_id, s: new_state });
           try { agenteCambio(entity_id, old_state, new_state); } catch (er) { log("Agente:", er.message); }
           try { controllaCampanello(entity_id, old_state, new_state); } catch (er) { log("Campanello:", er.message); }
+          if (entity_id.startsWith("sensor.") && LAVAGGI !== undefined) { try { controllaLavaggi(); } catch (er) {} }
           try { if (old_state && new_state && old_state.state !== new_state.state) avvisiAlexa(entity_id, new_state); } catch (er) {}
         } else { clearTimeout(ha.tRicarica); ha.tRicarica = setTimeout(() => caricaRegistri().catch(() => {}), 1500); }
       }
@@ -352,6 +353,56 @@ async function notifica(titolo, testo, categoria = "casa", extra) {
     else await servizio("persistent_notification", "create", { title: titolo, message: testo, notification_id: "nexalia_" + Date.now() });
   } catch (e) { log("Notifica non inviata:", e.message); }
 }
+
+// ---------------------------------------------------------------- «la lavatrice ha finito» (licenza completa)
+// capito dal consumo: in funzione sopra la soglia per almeno 1 minuto, finito quando resta sotto per 5 minuti
+const ELETTRO_TIPI = { lavatrice: "La lavatrice", lavastoviglie: "La lavastoviglie", asciugatrice: "L'asciugatrice" };
+const ELETTRO_RE = [["lavatrice", /lavatric|washer|washing/], ["lavastoviglie", /lavastovigl|dishwasher/], ["asciugatrice", /asciugatr|dryer/]];
+const cfgFL = () => ({ attivo: true, esclusi: [], ...((config.generali || {}).fine_lavaggio || {}) });
+const LAVAGGI = {}, FL_T = Number(process.env.NEXALIA_TEMPI_LAVAGGI) || 1; // solo per le prove: accorcia i tempi
+function elettroSorvegliati() {
+  const el = (((config.sez_gen || {}).elettrodomestici || {}).elementi || []).filter((e) => e && ELETTRO_TIPI[e.tipo] && e.potenza && ha.stati[e.potenza])
+    .map((e) => ({ id: e.potenza, tipo: e.tipo, nome: e.nome || ELETTRO_TIPI[e.tipo].replace(/^(La |L')/, ""), soglia: Number(e.soglia) || 8 }));
+  const usati = new Set(el.map((x) => x.id));
+  for (const [id, x] of Object.entries(ha.stati)) {
+    if (!id.startsWith("sensor.") || usati.has(id)) continue;
+    const a = x.attributes || {};
+    if (a.device_class !== "power" && !/^k?W$/.test(a.unit_of_measurement || "")) continue;
+    const t = (id + " " + (a.friendly_name || "")).toLowerCase(), r = ELETTRO_RE.find(([, re]) => re.test(t));
+    if (r) el.push({ id, tipo: r[0], nome: a.friendly_name || id, soglia: 8, auto: true });
+  }
+  const esc_ = cfgFL().esclusi || [];
+  return el.map((e) => ({ ...e, escluso: esc_.includes(e.id) }));
+}
+const wattDi = (id) => { const x = ha.stati[id]; if (!x) return NaN; const v = parseFloat(x.state); return /kW/.test((x.attributes || {}).unit_of_measurement || "") ? v * 1000 : v; };
+function controllaLavaggi() {
+  if (!completa() || cfgFL().attivo === false) return;
+  const ora = Date.now();
+  for (const e of elettroSorvegliati()) {
+    if (e.escluso) continue;
+    const w = wattDi(e.id); if (isNaN(w)) continue;
+    const s = LAVAGGI[e.id] || (LAVAGGI[e.id] = { acceso: false, sopraDa: 0, sottoDa: 0, inizio: 0 });
+    if (w > e.soglia) {
+      s.sottoDa = 0; if (!s.sopraDa) s.sopraDa = ora;
+      if (!s.acceso && ora - s.sopraDa >= 60000 * FL_T) { s.acceso = true; s.inizio = s.sopraDa; }
+    } else {
+      s.sopraDa = 0;
+      if (s.acceso) {
+        if (!s.sottoDa) s.sottoDa = ora;
+        if (ora - s.sottoDa >= 5 * 60000 * FL_T) {
+          s.acceso = false; s.sottoDa = 0;
+          const min = Math.round((ora - 5 * 60000 * FL_T - s.inizio) / 60000 / FL_T);
+          if (min >= 10) {
+            const chi = ELETTRO_TIPI[e.tipo], dur = min >= 60 ? Math.floor(min / 60) + " h " + (min % 60) + " min" : min + " min";
+            annota({ icona: "energia", titolo: chi + " ha finito", testo: "Programma durato circa " + dur, stanza: "Casa" });
+            notifica("Nexalia", chi + " ha finito", "casa").catch(() => {});
+          }
+        }
+      }
+    }
+  }
+}
+setInterval(() => { try { controllaLavaggi(); } catch (e) { log("Lavaggi:", e.message); } }, Math.max(500, 30000 * FL_T));
 
 // ---------------------------------------------------------------- campanello: telecamera in primo piano e notifica
 const CB_PREDEF = { attivo: true, campanello: "", telecamera: "", apri: "", durata: 60, suono: true };
@@ -1064,6 +1115,13 @@ async function api(req, res, p) {
     if (!telefoniNotify().includes(t)) return json(res, { ok: false, errore: "Telefono non trovato" }, 400);
     try { await servizio("notify", t, { title: "Nexalia", message: "Prova riuscita: le notifiche della plancia arrivano su questo telefono 👋", data: { url: pannelloURL(), clickAction: pannelloURL(), group: "nexalia-prova" } }); return json(res, { ok: true }); }
     catch (e) { return json(res, { ok: false, errore: e.message }, 400); }
+  }
+  if (p === "/api/lavaggi" && req.method === "GET") return json(res, { ok: true, completa: completa(), elenco: elettroSorvegliati().map((e) => ({ ...e, watt: wattDi(e.id), acceso: !!(LAVAGGI[e.id] || {}).acceso })) });
+  if (p === "/api/lavaggi/prova" && req.method === "POST") {
+    if (!completa()) return json(res, { ok: false, errore: "L'avviso di fine lavaggio è incluso nella licenza completa" }, 403);
+    const b = await corpo(req), e = elettroSorvegliati().find((x) => x.id === b.id);
+    await notifica("Nexalia", (e ? ELETTRO_TIPI[e.tipo] : "La lavatrice") + " ha finito (prova)", "casa");
+    return json(res, { ok: true });
   }
   if (p === "/api/campanello/prova" && req.method === "POST") {
     if (!completa()) return json(res, { ok: false, errore: "Il campanello in primo piano è incluso nella licenza completa" }, 403);

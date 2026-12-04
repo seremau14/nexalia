@@ -1962,6 +1962,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.23.0", voci: [
+    { licenza: true, tit: "La lavatrice ha finito", img: "novita/lavatrice.webp", testo: "Quando lavatrice, lavastoviglie o asciugatrice finiscono il programma, arriva un avviso sugli Echo e sul telefono, capito dal calo dei consumi. Si regola in Impostazioni › Lavatrice finita." },
+  ] },
   { v: "1.21.0", voci: [
     { licenza: true, tit: "Meteo dei prossimi 7 giorni in home", img: "novita/meteo7.webp", testo: "Un riquadro con le previsioni della settimana: icona del tempo, massima e minima e probabilità di pioggia giorno per giorno. Si attiva e si sposta in Impostazioni › Home." },
   ] },
@@ -2107,7 +2110,7 @@ pannelli = function () {
     const c = ntCfg(), tel = ntTelefoni || [];
     return `<p class="mut">Gli avvisi della plancia arrivano sul telefono tramite l'app Home Assistant (iPhone o Android), anche quando sei fuori casa. Toccando la notifica si apre la plancia.</p>
     <div class="gruppo">Telefoni</div>
-    ${ntTelefoni === undefined ? '<div class="dim">Cerco i telefoni…</div>' : tel.length ? tel.map((t) => `<div class="voce-imp"><div><b>${esc(t.nome)}</b><small>notify.${esc(t.id)}</small></div><div class="riga" style="margin-left:auto">${c.telefoni.includes(t.id) ? `<button class="btn pic" data-nx-nt-prova="${esc(t.id)}">Prova</button>` : ""}<button class="tg ${c.telefoni.includes(t.id) ? "on" : ""}" data-nx-nt-tel="${esc(t.id)}" aria-label="${esc(t.nome)}"></button></div></div>`).join("")
+    ${ntTelefoni === undefined ? '<div class="dim">Cerco i telefoni…</div>' : tel.length ? tel.map((t) => `<div class="voce-imp"><div><b>${esc(t.nome)}</b><small>notify.${esc(t.id)}</small></div><div class="riga" style="flex:0 0 auto;margin-left:auto">${c.telefoni.includes(t.id) ? `<button class="btn pic" data-nx-nt-prova="${esc(t.id)}">Prova</button>` : ""}<button class="tg ${c.telefoni.includes(t.id) ? "on" : ""}" data-nx-nt-tel="${esc(t.id)}" aria-label="${esc(t.nome)}"></button></div></div>`).join("")
       : `<p class="mut">Nessun telefono trovato. Installa l'app <b>Home Assistant</b> sul telefono, accedi alla tua casa e consenti le notifiche: il telefono comparirà qui.</p>`}
     <div class="gruppo">Cosa ricevere</div>
     ${NT_CAT.map(([k, n, d]) => `<div class="voce-imp"><div><b>${n}</b><small>${d}</small></div><button class="tg ${c.categorie.includes(k) ? "on" : ""}" data-nx-nt-cat="${k}" aria-label="${n}"></button></div>`).join("")}
@@ -2159,3 +2162,33 @@ function vMeteo7() {
     }).join("")}</div></section>`;
 }
 const M7_GOCCIA = '<svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="currentColor"/></svg>';
+
+// ================================================================== «La lavatrice ha finito» (licenza completa)
+let flElenco = null;
+const flCfg = () => ({ attivo: true, esclusi: [], ...((S.cfg.generali || {}).fine_lavaggio || {}) });
+async function caricaLavaggi() { try { flElenco = (await api("api/lavaggi")).elenco || []; } catch (e) { flElenco = []; } if (S.scheda === "impostazioni") disegna(); }
+async function salvaFL(parz) { await salvaCfg({ generali: { ...(S.cfg.generali || {}), fine_lavaggio: { ...flCfg(), ...parz } } }); disegna(); }
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest("[data-nx-fl-attivo],[data-nx-fl-el],[data-nx-fl-prova],[data-nx-fl-aggiorna]"); if (!t) return;
+  const c = flCfg();
+  if (t.dataset.nxFlAttivo !== undefined) return salvaFL({ attivo: !c.attivo });
+  if (t.dataset.nxFlEl) { const id = t.dataset.nxFlEl; return salvaFL({ esclusi: c.esclusi.includes(id) ? c.esclusi.filter((x) => x !== id) : [...c.esclusi, id] }); }
+  if (t.dataset.nxFlAggiorna !== undefined) { flElenco = null; return disegna(); }
+  if (t.dataset.nxFlProva) { try { await api("api/lavaggi/prova", { metodo: "POST", corpo: { id: t.dataset.nxFlProva } }); avviso("Avviso di prova inviato", "ok"); } catch (e) { avviso(e.message, "err"); } }
+});
+const _pannelliFL = pannelli;
+pannelli = function () {
+  const P = _pannelliFL();
+  P.fine_lavaggio = { cat: "avvisi", ic: "lavatrice", tit: "Lavatrice finita", kw: "lavatrice lavastoviglie asciugatrice finito fine lavaggio programma avviso consumo", html: () => {
+    if (!completa()) return bloccoCompleta("L'avviso di fine lavaggio è incluso nella licenza completa", "Quando lavatrice, lavastoviglie o asciugatrice finiscono, ti avviso sul telefono e sugli Echo: lo capisco dal calo dei consumi.");
+    if (flElenco === null) { flElenco = undefined; setTimeout(caricaLavaggi, 0); }
+    const c = flCfg(), el = flElenco || [];
+    return `<p class="mut">Quando lavatrice, lavastoviglie o asciugatrice finiscono il programma, arriva un avviso sugli Echo e sul telefono (se hai scelto «Casa e consigli» nelle notifiche sul telefono). Lo capisco dal consumo: serve un sensore di potenza, per esempio una presa smart che misura i watt.</p>
+    <div class="voce-imp"><div><b>Avvisami quando finiscono</b></div><button class="tg ${c.attivo !== false ? "on" : ""}" data-nx-fl-attivo aria-label="Avvisami quando finiscono"></button></div>
+    <div class="gruppo">Elettrodomestici controllati</div>
+    ${flElenco === undefined ? '<div class="dim">Cerco gli elettrodomestici…</div>' : el.length ? el.map((e) => `<div class="voce-imp"><div><b>${esc(e.nome)}</b><small>${isNaN(e.watt) || e.watt == null ? "consumo non disponibile" : Math.round(e.watt) + " W"} · ${e.acceso ? "in funzione" : "fermo"}${e.auto ? " · trovato da solo" : ""}</small></div><div class="riga" style="flex:0 0 auto;margin-left:auto">${!e.escluso ? `<button class="btn pic" data-nx-fl-prova="${esc(e.id)}">Prova</button>` : ""}<button class="tg ${e.escluso ? "" : "on"}" data-nx-fl-el="${esc(e.id)}" aria-label="${esc(e.nome)}"></button></div></div>`).join("")
+      : `<p class="mut">Non ho trovato sensori di consumo per lavatrice, lavastoviglie o asciugatrice. Aggiungili in Impostazioni › Elettrodomestici scegliendo il tipo e il sensore «Consumo (W)».</p>`}
+    <div class="riga" style="margin-top:10px"><button class="btn pic" data-nx-fl-aggiorna>Aggiorna</button></div>`;
+  } };
+  return P;
+};

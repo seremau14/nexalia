@@ -1,5 +1,8 @@
 # Novità
 
+## 1.23.0
+- **La lavatrice ha finito** (licenza completa): quando lavatrice, lavastoviglie o asciugatrice finiscono il programma arriva un avviso sugli Echo e sul telefono, capito dal calo dei consumi (serve un sensore di potenza, per esempio una presa smart). Gli elettrodomestici si trovano da soli o si scelgono in Impostazioni › Elettrodomestici; si regola in Impostazioni › Lavatrice finita.
+
 ## 1.22.0
 - **Campanello in primo piano**, **notifiche sul telefono** e **meteo dei prossimi 7 giorni** sono ora inclusi nella licenza completa. Senza licenza, al loro posto compare un riquadro con il lucchetto e il pulsante «Scopri la licenza»; gli avvisi continuano ad arrivare come prima (Echo e notifiche di Home Assistant).
 
