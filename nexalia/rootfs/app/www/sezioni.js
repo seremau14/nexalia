@@ -1962,6 +1962,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.24.0", voci: [
+    { licenza: true, tit: "Icone piene", img: "novita/icone-piene.webp", testo: "Un nuovo stile per tutte le icone della plancia: colorate a tinta piena, più grandi e dentro un cerchio, come in un'app. Si accende in Impostazioni › Generali › Icone piene." },
+  ] },
   { v: "1.23.0", voci: [
     { licenza: true, tit: "La lavatrice ha finito", img: "novita/lavatrice.webp", testo: "Quando lavatrice, lavastoviglie o asciugatrice finiscono il programma, arriva un avviso sugli Echo e sul telefono, capito dal calo dei consumi. Si regola in Impostazioni › Lavatrice finita." },
   ] },
@@ -2189,6 +2192,57 @@ pannelli = function () {
     ${flElenco === undefined ? '<div class="dim">Cerco gli elettrodomestici…</div>' : el.length ? el.map((e) => `<div class="voce-imp"><div><b>${esc(e.nome)}</b><small>${isNaN(e.watt) || e.watt == null ? "consumo non disponibile" : Math.round(e.watt) + " W"} · ${e.acceso ? "in funzione" : "fermo"}${e.auto ? " · trovato da solo" : ""}</small></div><div class="riga" style="flex:0 0 auto;margin-left:auto">${!e.escluso ? `<button class="btn pic" data-nx-fl-prova="${esc(e.id)}">Prova</button>` : ""}<button class="tg ${e.escluso ? "" : "on"}" data-nx-fl-el="${esc(e.id)}" aria-label="${esc(e.nome)}"></button></div></div>`).join("")
       : `<p class="mut">Non ho trovato sensori di consumo per lavatrice, lavastoviglie o asciugatrice. Aggiungili in Impostazioni › Elettrodomestici scegliendo il tipo e il sensore «Consumo (W)».</p>`}
     <div class="riga" style="margin-top:10px"><button class="btn pic" data-nx-fl-aggiorna>Aggiorna</button></div>`;
+  } };
+  return P;
+};
+
+// ================================================================== Avvisi: telefono, Alexa e Google Home (licenza completa)
+const CN_CAT = [["rifiuti", "Rifiuti", "La sera prima: cosa portare fuori domani"], ["urgenti", "Urgenti", "Fumo, allagamento, antifurto che suona"], ["sicurezza", "Sicurezza", "Porte e finestre aperte, antifurto"], ["campanello", "Campanello", "Quando suonano alla porta"], ["meteo", "Allerte meteo", "Allerte arancioni e rosse"], ["persone", "Persone", "Quando qualcuno rientra a casa"], ["elettrodomestici", "Elettrodomestici", "Lavatrice, lavastoviglie, asciugatrice finite"], ["casa", "Casa e consigli", "Richieste dell'assistente, consumi, promemoria"]];
+const CN_SUGG = { rifiuti: { tel: true, alexa: true, google: true }, urgenti: { tel: true, alexa: true, google: true }, sicurezza: { tel: true, alexa: true }, campanello: { tel: true, alexa: true, google: true }, meteo: { tel: true, alexa: true }, persone: { alexa: true }, elettrodomestici: { tel: true, alexa: true, google: true }, casa: { tel: true } };
+const cnCfg = () => { const c = (S.cfg.generali || {}).canali || {}; return { attivo: false, matrice: {}, notte: true, notte_da: "22:30", notte_a: "07:30", ...c, google: { casse: [], tts: "", ...(c.google || {}) }, alexa: { echi: [], ...(c.alexa || {}) } }; };
+let cnDisp = null;
+async function caricaCanali() { try { cnDisp = await api("api/canali"); } catch (e) { cnDisp = { google: [], alexa: [], tts: [], telefoni: [] }; } if (S.scheda === "impostazioni") disegna(); }
+async function salvaCN(parz) { await salvaCfg({ generali: { ...(S.cfg.generali || {}), canali: { ...cnCfg(), ...parz } } }); disegna(); }
+const cnChip = (on, attr, txt, ic) => `<button class="cn-chip ${on ? "on" : ""}" ${attr} aria-pressed="${on}">${ic ? ico(ic) : ""}${txt}</button>`;
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest("[data-nx-cn-attivo],[data-nx-cn-m],[data-nx-cn-g],[data-nx-cn-a],[data-nx-cn-notte],[data-nx-cn-prova]"); if (!t) return;
+  const c = cnCfg();
+  if (t.dataset.nxCnAttivo !== undefined) return salvaCN({ attivo: !c.attivo, matrice: Object.keys(c.matrice).length ? c.matrice : CN_SUGG });
+  if (t.dataset.nxCnM) { const [k, d] = t.dataset.nxCnM.split(":"); const r = { ...(c.matrice[k] || {}) }; r[d] = !r[d]; return salvaCN({ matrice: { ...c.matrice, [k]: r } }); }
+  if (t.dataset.nxCnG) { const id = t.dataset.nxCnG, l = c.google.casse; return salvaCN({ google: { ...c.google, casse: l.includes(id) ? l.filter((x) => x !== id) : [...l, id] } }); }
+  if (t.dataset.nxCnA) { const id = t.dataset.nxCnA, l = c.alexa.echi; return salvaCN({ alexa: { ...c.alexa, echi: l.includes(id) ? l.filter((x) => x !== id) : [...l, id] } }); }
+  if (t.dataset.nxCnNotte !== undefined) return salvaCN({ notte: !c.notte });
+  if (t.dataset.nxCnProva) { try { await api("api/canali/prova", { metodo: "POST", corpo: { dove: t.dataset.nxCnProva } }); avviso(t.dataset.nxCnProva === "google" ? "Ascolta le casse Google" : "Ascolta gli Echo", "ok"); } catch (e) { avviso(e.message, "err"); } }
+});
+document.addEventListener("change", (ev) => {
+  const t = ev.target.closest("[data-nx-cn-tts],[data-nx-cn-ora]"); if (!t) return;
+  const c = cnCfg();
+  if (t.dataset.nxCnTts !== undefined) return salvaCN({ google: { ...c.google, tts: t.value } });
+  if (/^\d\d:\d\d$/.test(t.value)) salvaCN({ [t.dataset.nxCnOra]: t.value });
+});
+const _pannelliCN = pannelli;
+pannelli = function () {
+  const P = _pannelliCN();
+  P.canali = { cat: "avvisi", ic: "campana", tit: "Avvisi: telefono, Alexa e Google", kw: "avvisi notifiche alexa echo google home nest cast voce parla telefono rifiuti raccolta canali", html: () => {
+    if (!completa()) return bloccoCompleta("Gli avvisi a voce su Alexa e Google Home sono inclusi nella licenza completa", "Scegli avviso per avviso dove arriva: sul telefono, detto dagli Echo o dalle casse Google Home. Per esempio la sera prima: «stasera porta fuori la plastica».");
+    if (cnDisp === null) { cnDisp = undefined; setTimeout(caricaCanali, 0); }
+    const c = cnCfg(), d = cnDisp || { google: [], alexa: [], tts: [], telefoni: [] };
+    const echi = c.alexa.echi.length ? c.alexa.echi : ((((S.cfg.sez_gen || {}).notifiche || {}).extra || {}).echi || []);
+    return `<p class="mut">Per ogni avviso scegli dove arriva: sul telefono, detto dagli Echo (Alexa) o dalle casse Google Home. Esempio: la sera prima della raccolta gli Echo dicono «Stasera porta fuori la plastica».</p>
+    <div class="voce-imp"><div><b>Usa queste scelte per tutti gli avvisi</b><small>Spento: valgono le vecchie impostazioni di Notifiche sul telefono e Alexa</small></div><button class="tg ${c.attivo ? "on" : ""}" data-nx-cn-attivo aria-label="Usa queste scelte"></button></div>
+    ${c.attivo ? `<div class="gruppo">Dove arriva ogni avviso</div>
+    ${CN_CAT.map(([k, n, s]) => { const r = c.matrice[k] || {}; return `<div class="cn-riga"><div><b>${n}</b><small>${s}</small></div><div class="cn-scelte">${cnChip(r.tel, `data-nx-cn-m="${k}:tel"`, "Telefono", "telefono")}${cnChip(r.alexa, `data-nx-cn-m="${k}:alexa"`, "Alexa", "media")}${cnChip(r.google, `data-nx-cn-m="${k}:google"`, "Google", "media")}</div></div>`; }).join("")}
+    <div class="gruppo">Echo che parlano (Alexa)</div>
+    ${cnDisp === undefined ? '<div class="dim">Cerco gli Echo…</div>' : d.alexa.length ? `<div class="cn-scelte cn-wrap">${d.alexa.map((id) => cnChip(echi.includes(id), `data-nx-cn-a="${esc(id)}"`, esc(nomeE(id)))).join("")}</div><div class="riga" style="margin-top:8px"><button class="btn pic" data-nx-cn-prova="alexa">Prova su Alexa</button></div>` : `<p class="mut">Nessun Echo trovato: serve l'integrazione Alexa Media Player in Home Assistant.</p>`}
+    <div class="gruppo">Casse Google Home / Nest</div>
+    ${cnDisp === undefined ? '<div class="dim">Cerco le casse…</div>' : d.google.length ? `<div class="cn-scelte cn-wrap">${d.google.map((id) => cnChip(c.google.casse.includes(id), `data-nx-cn-g="${esc(id)}"`, esc(nomeE(id)))).join("")}</div>
+      <label class="campo">Voce da usare<select data-nx-cn-tts><option value="">Automatica</option>${d.tts.map((x) => `<option value="${esc(x)}" ${x === c.google.tts ? "selected" : ""}>${esc(nomeE(x))}</option>`).join("")}</select></label>
+      <div class="riga" style="margin-top:8px"><button class="btn pic" data-nx-cn-prova="google">Prova su Google</button></div>` : `<p class="mut">Nessuna cassa Google trovata: serve l'integrazione Google Cast in Home Assistant (di solito si attiva da sola).</p>`}
+    <div class="gruppo">Telefono</div>
+    <p class="mut">I telefoni si scelgono in Impostazioni › Notifiche sul telefono.${d.telefoni && d.telefoni.length ? "" : " Nessun telefono trovato: installa l'app Home Assistant sul telefono."}</p>
+    <div class="gruppo">Silenzio di notte</div>
+    <div class="voce-imp"><div><b>Alexa e Google zitti di notte</b><small>Parlano comunque urgenti e campanello</small></div><button class="tg ${c.notte ? "on" : ""}" data-nx-cn-notte aria-label="Silenzio di notte"></button></div>
+    ${c.notte ? `<div class="riga"><label class="campo">Dalle<input type="time" value="${esc(c.notte_da)}" data-nx-cn-ora="notte_da"></label><label class="campo">Alle<input type="time" value="${esc(c.notte_a)}" data-nx-cn-ora="notte_a"></label></div>` : ""}` : ""}`;
   } };
   return P;
 };

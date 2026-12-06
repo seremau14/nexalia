@@ -389,6 +389,7 @@ function applicaGenerali() {
   const g = S.cfg.generali || {}, c = (S.cfg.widget || {}).compatte || "auto";
   document.body.classList.toggle("barra-libera", g.intestazione_fissa === false);
   document.body.classList.toggle("icone-grigie", !!g.icone_grigie);
+  document.body.classList.toggle("icone-piene", !!g.icone_piene && !g.icone_grigie && typeof completa === "function" && completa());
   const t = g.tema || "scuro", vetro = /^vetro-/.test(t) ? t.slice(6) : "";
   const chiaro = t === "chiaro" || vetro === "chiaro" || (t === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches);
   document.body.classList.toggle("chiaro", chiaro);
@@ -484,6 +485,7 @@ pannelli = function () {
     ${interruttore(localStorage.getItem("nx_chiosco") === "1", "data-nx-chiosco", "Modo chiosco", "La plancia a tutto schermo, senza la barra laterale di Home Assistant. Vale solo su questo apparecchio.")}
     ${interruttore(g.intestazione_fissa !== false, 'data-nx-tg="generali.intestazione_fissa"', "Intestazione fissa", "La barra con le sezioni resta in alto quando scorri")}
     ${interruttore(!g.icone_grigie, 'data-nx-tg="generali.icone_grigie" data-inverti', "Icone colorate", "Ogni tipo di cosa ha il suo colore in tutta la plancia (luci gialle, clima verde acqua, sicurezza rossa…). Spenta, tutte grigie")}
+    ${completa() ? interruttore(!!g.icone_piene, 'data-nx-tg="generali.icone_piene"', "Icone piene", "Icone colorate a tinta piena, più grandi e leggibili, come un'app. Valgono con le icone colorate accese") : `<div class="voce-imp"><div><b>Icone piene</b><small>Icone colorate a tinta piena, più grandi e leggibili · con la licenza completa</small></div><button class="btn pic" data-nx-nov-licenza>${ico("lucchetto")} Sblocca</button></div>`}
     <div class="gruppo">Assistente (la casella "Chiedi a Nexalia")</div>
     <label class="campo">Assistente<span>Vuoto = quello predefinito di Home Assistant (un modello AI, se l'hai configurato)</span><select id="edAgente"><option value="">Predefinito di Home Assistant</option>${agenti.map((id) => `<option value="${id}" ${ass.agente === id ? "selected" : ""}>${esc(nomeE(id))}</option>`).join("")}</select></label>
     ${interruttore(ass.voce, 'data-assist="voce"', "Leggi la risposta ad alta voce", "Usa la voce del dispositivo su cui apri la plancia")}

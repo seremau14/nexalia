@@ -1,5 +1,8 @@
 # Novità
 
+## 1.24.0
+- **Icone piene** (licenza completa): nuovo stile per tutte le icone della plancia, colorate a tinta piena con i dettagli chiari, più grandi e dentro un cerchio. Si accende in Impostazioni › Generali.
+
 ## 1.23.0
 - **La lavatrice ha finito** (licenza completa): quando lavatrice, lavastoviglie o asciugatrice finiscono il programma arriva un avviso sugli Echo e sul telefono, capito dal calo dei consumi (serve un sensore di potenza, per esempio una presa smart). Gli elettrodomestici si trovano da soli o si scelgono in Impostazioni › Elettrodomestici; si regola in Impostazioni › Lavatrice finita.
 

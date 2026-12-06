@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.23.0";
+const VERSIONE = "1.24.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -325,15 +325,44 @@ function areaDi(id) {
 async function servizio(dom, srv, dati) {
   return wsChiama({ type: "call_service", domain: dom, service: srv, service_data: dati || {} });
 }
+// ---------------------------------------------------------------- avvisi a voce e sul telefono, avviso per avviso (licenza completa)
+// per ogni tipo di avviso si sceglie dove arriva: telefono, Alexa (Echo), Google Home (casse Google/Nest)
+const CANALI_CAT = ["rifiuti", "urgenti", "sicurezza", "campanello", "meteo", "persone", "elettrodomestici", "casa"];
+const CANALI_PREDEF = { attivo: false, matrice: {}, google: { casse: [], tts: "" }, alexa: { echi: [] }, notte: true, notte_da: "22:30", notte_a: "07:30" };
+const cfgCanali = () => { const c = (config.generali || {}).canali || {}; return { ...CANALI_PREDEF, ...c, google: { ...CANALI_PREDEF.google, ...(c.google || {}) }, alexa: { ...CANALI_PREDEF.alexa, ...(c.alexa || {}) } }; };
+const casseGoogle = () => ha.entita.filter((e) => e.piattaforma === "cast" && e.id.startsWith("media_player.") && !e.nascosta).map((e) => e.id);
+const echiAlexa = () => ha.entita.filter((e) => e.piattaforma === "alexa_media" && e.id.startsWith("media_player.") && !e.nascosta).map((e) => e.id);
+const motoriTts = () => Object.keys(ha.stati).filter((id) => id.startsWith("tts."));
+async function diGoogle(testo, casse) {
+  const c = cfgCanali(), lista = (casse || c.google.casse || []).filter((x) => ha.stati[x]);
+  const motore = (c.google.tts && ha.stati[c.google.tts]) ? c.google.tts : motoriTts().find((x) => /google|cloud/.test(x)) || motoriTts()[0];
+  if (!lista.length || !testo || !motore) return false;
+  try { await servizio("tts", "speak", { entity_id: motore, media_player_entity_id: lista, message: testo, cache: true }); return true; }
+  catch (e) { log("Google Home non raggiungibile:", e.message); return false; }
+}
+function echiScelti() { const c = cfgCanali(), x = sezX("notifiche").extra || {}; return (c.alexa.echi && c.alexa.echi.length ? c.alexa.echi : x.echi) || []; }
+// true se l'avviso è stato gestito qui (allora non si usano le vecchie impostazioni)
+async function avvisaCanali(titolo, testo, categoria, extra) {
+  const c = cfgCanali();
+  if (!completa() || !c.attivo) return false;
+  const r = c.matrice[categoria] || {}, frase = (extra && extra.voce) || testo || titolo;
+  const silenzio = c.notte && !["urgenti", "campanello"].includes(categoria) && inFascia(c.notte_da, c.notte_a, adesso().hhmm);
+  if (r.alexa && !silenzio) diQualcosa(frase, echiScelti(), (sezX("notifiche").extra || {}).modo);
+  if (r.google && !silenzio) diGoogle(frase);
+  if (r.tel) await aiTelefoni(titolo, testo, categoria, { ...(extra || {}), ignoraCategorie: true });
+  return true;
+}
+
 // ---------------------------------------------------------------- notifiche sul telefono (app Home Assistant)
 const telefoniNotify = () => (ha.servizi.notify || []).filter((x) => /^mobile_app_/.test(x));
 const pannelloURL = () => "/" + String(process.env.HOSTNAME || "nexalia").replace(/-/g, "_");
 const NT_PREDEF = { telefoni: [], categorie: ["urgenti", "sicurezza", "campanello", "meteo", "casa"], notte: false, notte_da: "23:00", notte_a: "07:00" };
 const cfgNT = () => ({ ...NT_PREDEF, ...(config.notifiche_tel || {}) });
+async function avvisoMeteo(titolo, testo, categoria, extra) { if (!(await avvisaCanali(titolo, testo, categoria, { ...(extra || {}), voce: titolo + ". " + String(testo || "").split(" – ")[0] }))) return aiTelefoni(titolo, testo, categoria, extra); }
 async function aiTelefoni(titolo, testo, categoria, extra = {}) {
   if (!completa()) return 0;
   const c = cfgNT(), tel = (c.telefoni || []).filter((t) => telefoniNotify().includes(t));
-  if (!tel.length || !(c.categorie || []).includes(categoria)) return 0;
+  if (!tel.length || (!(extra && extra.ignoraCategorie) && !(c.categorie || []).includes(categoria))) return 0;
   if (c.notte && categoria !== "urgenti" && categoria !== "campanello" && inFascia(c.notte_da, c.notte_a, adesso().hhmm)) return 0;
   const urg = categoria === "urgenti";
   const data = { url: pannelloURL(), clickAction: pannelloURL(), group: "nexalia-" + categoria, tag: extra.tag || undefined, channel: urg ? "Nexalia urgenti" : "Nexalia", importance: urg ? "high" : "default", priority: urg ? "high" : "normal", ttl: urg ? 0 : undefined };
@@ -345,7 +374,8 @@ async function aiTelefoni(titolo, testo, categoria, extra = {}) {
   return ok;
 }
 async function notifica(titolo, testo, categoria = "casa", extra) {
-  annunciaEcho(testo || titolo, categoria);
+  if (await avvisaCanali(titolo, testo, categoria, extra)) return;
+  annunciaEcho(testo || titolo, categoria === "rifiuti" || categoria === "elettrodomestici" ? "casa" : categoria);
   if (completa() && cfgNT().telefoni.length) { await aiTelefoni(titolo, testo, categoria, extra); return; }
   const n = config.agente.notifica;
   try {
@@ -395,7 +425,7 @@ function controllaLavaggi() {
           if (min >= 10) {
             const chi = ELETTRO_TIPI[e.tipo], dur = min >= 60 ? Math.floor(min / 60) + " h " + (min % 60) + " min" : min + " min";
             annota({ icona: "energia", titolo: chi + " ha finito", testo: "Programma durato circa " + dur, stanza: "Casa" });
-            notifica("Nexalia", chi + " ha finito", "casa").catch(() => {});
+            notifica("Nexalia", chi + " ha finito", "elettrodomestici").catch(() => {});
           }
         }
       }
@@ -444,7 +474,7 @@ function agenteCambio(id, vecchio, nuovo) {
   const d = dominio(id), c = classe(id), stanza = areaDi(id), s = nuovo.state;
   if (d === "person") {
     if (statoCasa(s) && statoCasa(vecchio.state)) return;
-    if (statoCasa(s)) { annota({ icona: "persone", titolo: nome(id) + " è rientrato a casa", stanza: "Casa" }); annunciaEcho(nome(id) + " è arrivato a casa", "persone"); aiTelefoni("Nexalia", nome(id) + " è rientrato a casa", "persone").catch(() => {}); }
+    if (statoCasa(s)) { annota({ icona: "persone", titolo: nome(id) + " è rientrato a casa", stanza: "Casa" }); avvisaCanali("Nexalia", nome(id) + " è rientrato a casa", "persone", { voce: nome(id) + " è arrivato a casa" }).then((fatto) => { if (!fatto) { annunciaEcho(nome(id) + " è arrivato a casa", "persone"); aiTelefoni("Nexalia", nome(id) + " è rientrato a casa", "persone").catch(() => {}); } }).catch(() => {}); }
     else if (statoCasa(vecchio.state)) {
       annota({ icona: "persone", titolo: nome(id) + " è uscito", testo: s !== "not_home" ? "Ora è in " + s : "", stanza: "Casa" });
       const tutti = Object.values(ha.stati).filter((x) => x.entity_id.startsWith("person."));
@@ -630,7 +660,7 @@ setInterval(() => {
     ultimoPromemoria = oggi;
     const domani = ((giorno + 1) % 7) || 7; // 1 = lunedì ... 7 = domenica
     const tipo = r.calendario[String(domani)];
-    if (tipo) { const v = annota({ tipo: "avviso", icona: "raccolta", titolo: "Stasera porta fuori: " + tipo, testo: "Domani mattina passa la raccolta.", stanza: "Raccolta" }); notifica("Nexalia – raccolta", v.titolo); }
+    if (tipo) { const v = annota({ tipo: "avviso", icona: "raccolta", titolo: "Stasera porta fuori: " + tipo, testo: "Domani mattina passa la raccolta.", stanza: "Raccolta" }); notifica("Nexalia – raccolta", v.titolo, "rifiuti", { voce: "Promemoria: stasera porta fuori " + tipo + ". Domani mattina passa la raccolta." }); }
   }
   if (hhmm === "09:00" && ultimoControlloBatterie !== oggi) {
     ultimoControlloBatterie = oggi;
@@ -864,7 +894,7 @@ async function aggiornaAllerteMeteo() {
   const nuove = [...allerteDaMeteoalarm(), ...allerteDaPrevisioni(prev, unita)].sort((a, b) => b.livello - a.livello);
   const chiaveA = (a) => a.fonte + "|" + a.titolo + "|" + a.livello;
   const giaViste = new Set(allerteMeteo.map(chiaveA));
-  for (const a of nuove) if (a.livello >= 2 && !giaViste.has(chiaveA(a)) && !meteoPrimoGiro) aiTelefoni("Allerta meteo " + (LIVELLI_METEO[a.livello] || ""), a.titolo + (a.testo ? " – " + a.testo : ""), "meteo", { tag: "meteo-" + chiaveA(a) }).catch(() => {});
+  for (const a of nuove) if (a.livello >= 2 && !giaViste.has(chiaveA(a)) && !meteoPrimoGiro) avvisoMeteo("Allerta meteo " + (LIVELLI_METEO[a.livello] || ""), a.titolo + (a.testo ? " – " + a.testo : ""), "meteo", { tag: "meteo-" + chiaveA(a) }).catch(() => {});
   const cambiate = JSON.stringify(nuove) !== JSON.stringify(allerteMeteo);
   allerteMeteo = nuove; meteoPrimoGiro = false;
   if (cambiate) { inviaSSE("meteo_allerte", allerteMeteo); pubblicaAllerteHA().catch(() => {}); try { fs.writeFileSync(FILE_ALLERTE, JSON.stringify(allerteMeteo)); } catch (e) {} }
@@ -1115,6 +1145,14 @@ async function api(req, res, p) {
     if (!telefoniNotify().includes(t)) return json(res, { ok: false, errore: "Telefono non trovato" }, 400);
     try { await servizio("notify", t, { title: "Nexalia", message: "Prova riuscita: le notifiche della plancia arrivano su questo telefono 👋", data: { url: pannelloURL(), clickAction: pannelloURL(), group: "nexalia-prova" } }); return json(res, { ok: true }); }
     catch (e) { return json(res, { ok: false, errore: e.message }, 400); }
+  }
+  if (p === "/api/canali" && req.method === "GET") return json(res, { ok: true, completa: completa(), google: casseGoogle(), alexa: echiAlexa(), tts: motoriTts(), telefoni: telefoniNotify() });
+  if (p === "/api/canali/prova" && req.method === "POST") {
+    if (!completa()) return json(res, { ok: false, errore: "Gli avvisi a voce sono inclusi nella licenza completa" }, 403);
+    const b = await corpo(req), frase = "Ciao, sono Nexalia. Gli avvisi a voce funzionano.";
+    if (b.dove === "google") { const ok = await diGoogle(frase, b.casse); return json(res, ok ? { ok: true } : { ok: false, errore: "Scegli almeno una cassa Google e un motore di voce" }, ok ? 200 : 400); }
+    if (b.dove === "alexa") { const e = (b.echi && b.echi.length ? b.echi : echiScelti()); if (!e.length) return json(res, { ok: false, errore: "Scegli almeno un Echo" }, 400); await diQualcosa(frase, e, (sezX("notifiche").extra || {}).modo); return json(res, { ok: true }); }
+    return json(res, { ok: false, errore: "Canale sconosciuto" }, 400);
   }
   if (p === "/api/lavaggi" && req.method === "GET") return json(res, { ok: true, completa: completa(), elenco: elettroSorvegliati().map((e) => ({ ...e, watt: wattDi(e.id), acceso: !!(LAVAGGI[e.id] || {}).acceso })) });
   if (p === "/api/lavaggi/prova" && req.method === "POST") {

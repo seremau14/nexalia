@@ -940,3 +940,40 @@ body.vetro.chiaro .btn:disabled{color:#5b6b7d}
 .blocco-lic b{display:block;font-size:15px}
 .blocco-lic small{display:block;color:var(--mut);font-size:13px;margin-top:3px;line-height:1.4}
 @media (max-width:600px){.blocco-lic{flex-wrap:wrap}.blocco-lic .btn{width:100%}}
+/* avvisi: telefono, Alexa, Google */
+.cn-riga{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.cn-riga > div:first-child{flex:1;min-width:160px}
+.cn-riga small{display:block;color:var(--dim);font-size:13px}
+.cn-scelte{display:flex;gap:6px}
+.cn-wrap{flex-wrap:wrap}
+.cn-chip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--mut);font-weight:600;font-size:13px;cursor:pointer}
+.cn-chip .ic{width:15px;height:15px}
+.cn-chip.on{background:color-mix(in srgb,var(--blu) 22%,transparent);border-color:var(--blu);color:var(--tx)}
+@media (max-width:600px){.cn-scelte:not(.cn-wrap){width:100%}.cn-scelte:not(.cn-wrap) .cn-chip{flex:1;justify-content:center}}
+
+/* stile icone piene (licenza completa) */
+/* stile «icone piene»: sagoma colorata piena con i dettagli chiari, dentro un cerchio tinto */
+body.icone-piene{--icd:rgba(255,255,255,.92)}
+body.icone-piene .ic{fill:currentColor;fill-opacity:1;stroke:var(--icd);stroke-width:1.5}
+body.icone-piene :is(.ic-chiudi,.ic-freccia,.ic-piu,.ic-su,.ic-giu,.ic-matita,.ic-comandi,.ic-invio,.ic-aggiorna,.ic-vento,.ic-nascondi,.ic-occhio,.ic-scale,.ic-scollegato,.ic-rete,.ic-wifi,.ic-pioggia,.ic-grandine,.ic-neve,.ic-gelo,.ic-movimento,.ic-scenari,.ic-orologio,.ic-globo,.ic-irrigazione,.ic-sirena,.ic-stop,.ic-play,.ic-impostazioni,.ic-aiuto,.ic-chiave,.ic-fumo,.ic-rubinetto,.ic-doccia,.ic-applique,.ic-lampada_scrivania,.ic-albero,.ic-pianta,.ic-ricarica_auto,.ic-console,.ic-cuore,.ic-zampa,.ic-bici,.ic-candela){fill:none;stroke:currentColor;stroke-width:2.1}
+body.icone-piene :is(.btn,.scelte button,.schede button,.barra-rapida button,.ed-nav button) .ic{fill:none;stroke:currentColor;stroke-width:1.9}
+body.icone-piene .tess .ico,body.icone-piene .widget .w-ic{border-radius:50%}
+/* colori per le icone che non ne avevano uno */
+body.icone-piene :is(.ic-caldaia,.ico:has(>.ic-caldaia),.w-ic:has(>.ic-caldaia)),body.icone-piene :is(.ic-caldo,.ico:has(>.ic-caldo),.w-ic:has(>.ic-caldo)),body.icone-piene :is(.ic-caminetto,.ico:has(>.ic-caminetto),.w-ic:has(>.ic-caminetto)),body.icone-piene :is(.ic-termosifone,.ico:has(>.ic-termosifone),.w-ic:has(>.ic-termosifone)),body.icone-piene :is(.ic-fornello,.ico:has(>.ic-fornello),.w-ic:has(>.ic-fornello)),body.icone-piene :is(.ic-forno,.ico:has(>.ic-forno),.w-ic:has(>.ic-forno)){--ic:#FF8A3D}
+body.icone-piene :is(.ic-lampadario,.ico:has(>.ic-lampadario),.w-ic:has(>.ic-lampadario)),body.icone-piene :is(.ic-applique,.ico:has(>.ic-applique),.w-ic:has(>.ic-applique)),body.icone-piene :is(.ic-lampada_scrivania,.ico:has(>.ic-lampada_scrivania),.w-ic:has(>.ic-lampada_scrivania)),body.icone-piene :is(.ic-piantana,.ico:has(>.ic-piantana),.w-ic:has(>.ic-piantana)),body.icone-piene :is(.ic-striscia_led,.ico:has(>.ic-striscia_led),.w-ic:has(>.ic-striscia_led)),body.icone-piene :is(.ic-candela,.ico:has(>.ic-candela),.w-ic:has(>.ic-candela)),body.icone-piene :is(.ic-interruttore,.ico:has(>.ic-interruttore),.w-ic:has(>.ic-interruttore)){--ic:#FFD866}
+body.icone-piene :is(.ic-asciugatrice,.ico:has(>.ic-asciugatrice),.w-ic:has(>.ic-asciugatrice)),body.icone-piene :is(.ic-lavastoviglie,.ico:has(>.ic-lavastoviglie),.w-ic:has(>.ic-lavastoviglie)),body.icone-piene :is(.ic-frigo,.ico:has(>.ic-frigo),.w-ic:has(>.ic-frigo)),body.icone-piene :is(.ic-microonde,.ico:has(>.ic-microonde),.w-ic:has(>.ic-microonde)),body.icone-piene :is(.ic-deumidificatore,.ico:has(>.ic-deumidificatore),.w-ic:has(>.ic-deumidificatore)),body.icone-piene :is(.ic-condizionatore,.ico:has(>.ic-condizionatore),.w-ic:has(>.ic-condizionatore)),body.icone-piene :is(.ic-gelo,.ico:has(>.ic-gelo),.w-ic:has(>.ic-gelo)),body.icone-piene :is(.ic-neve,.ico:has(>.ic-neve),.w-ic:has(>.ic-neve)),body.icone-piene :is(.ic-grandine,.ico:has(>.ic-grandine),.w-ic:has(>.ic-grandine)){--ic:#7CC7FF}
+body.icone-piene :is(.ic-acquario,.ico:has(>.ic-acquario),.w-ic:has(>.ic-acquario)),body.icone-piene :is(.ic-doccia,.ico:has(>.ic-doccia),.w-ic:has(>.ic-doccia)),body.icone-piene :is(.ic-bagno,.ico:has(>.ic-bagno),.w-ic:has(>.ic-bagno)),body.icone-piene :is(.ic-irrigazione,.ico:has(>.ic-irrigazione),.w-ic:has(>.ic-irrigazione)){--ic:#4FA8FF}
+body.icone-piene :is(.ic-albero,.ico:has(>.ic-albero),.w-ic:has(>.ic-albero)){--ic:#34D399}
+body.icone-piene :is(.ic-tv,.ico:has(>.ic-tv),.w-ic:has(>.ic-tv)),body.icone-piene :is(.ic-musica,.ico:has(>.ic-musica),.w-ic:has(>.ic-musica)),body.icone-piene :is(.ic-altoparlante,.ico:has(>.ic-altoparlante),.w-ic:has(>.ic-altoparlante)),body.icone-piene :is(.ic-console,.ico:has(>.ic-console),.w-ic:has(>.ic-console)),body.icone-piene :is(.ic-tablet,.ico:has(>.ic-tablet),.w-ic:has(>.ic-tablet)),body.icone-piene :is(.ic-telefono,.ico:has(>.ic-telefono),.w-ic:has(>.ic-telefono)),body.icone-piene :is(.ic-server,.ico:has(>.ic-server),.w-ic:has(>.ic-server)){--ic:#A78BFA}
+body.icone-piene :is(.ic-divano,.ico:has(>.ic-divano),.w-ic:has(>.ic-divano)),body.icone-piene :is(.ic-letto,.ico:has(>.ic-letto),.w-ic:has(>.ic-letto)),body.icone-piene :is(.ic-culla,.ico:has(>.ic-culla),.w-ic:has(>.ic-culla)),body.icone-piene :is(.ic-tenda,.ico:has(>.ic-tenda),.w-ic:has(>.ic-tenda)),body.icone-piene :is(.ic-tenda_sole,.ico:has(>.ic-tenda_sole),.w-ic:has(>.ic-tenda_sole)){--ic:#C9A27A}
+body.icone-piene :is(.ic-garage,.ico:has(>.ic-garage),.w-ic:has(>.ic-garage)),body.icone-piene :is(.ic-cestino,.ico:has(>.ic-cestino),.w-ic:has(>.ic-cestino)),body.icone-piene :is(.ic-bici,.ico:has(>.ic-bici),.w-ic:has(>.ic-bici)){--ic:#9AA7B6}
+body.icone-piene :is(.ic-sirena,.ico:has(>.ic-sirena),.w-ic:has(>.ic-sirena)),body.icone-piene :is(.ic-avviso,.ico:has(>.ic-avviso),.w-ic:has(>.ic-avviso)){--ic:#FF6B6B}
+body.icone-piene :is(.ic-citofono,.ico:has(>.ic-citofono),.w-ic:has(>.ic-citofono)),body.icone-piene :is(.ic-luna,.ico:has(>.ic-luna),.w-ic:has(>.ic-luna)),body.icone-piene :is(.ic-temporale,.ico:has(>.ic-temporale),.w-ic:has(>.ic-temporale)){--ic:#C4B5FD}
+body.icone-piene :is(.ic-caffe,.ico:has(>.ic-caffe),.w-ic:has(>.ic-caffe)){--ic:#D4A373}
+body.icone-piene :is(.ic-ricarica_auto,.ico:has(>.ic-ricarica_auto),.w-ic:has(>.ic-ricarica_auto)),body.icone-piene :is(.ic-wifi,.ico:has(>.ic-wifi),.w-ic:has(>.ic-wifi)),body.icone-piene :is(.ic-rete,.ico:has(>.ic-rete),.w-ic:has(>.ic-rete)),body.icone-piene :is(.ic-globo,.ico:has(>.ic-globo),.w-ic:has(>.ic-globo)){--ic:#34D399}
+body.icone-piene :is(.tess .ico,.widget .w-ic) .ic{width:24px;height:24px}
+body.icone-piene .kpi small .ic,body.icone-piene .pastiglia>.ic{width:18px;height:18px}
+body.icone-piene .widget .w-ic{width:44px;height:44px;border-radius:50%}
+body.icone-piene .widget .w-ic .ic{width:26px;height:26px}
+body.icone-piene .tess .ico{width:42px;height:42px;border-radius:50%}
+body.icone-piene .az-rapida .ic{width:26px;height:26px}
