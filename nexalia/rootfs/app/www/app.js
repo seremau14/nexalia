@@ -297,7 +297,7 @@ const RIQUADRI = {
 const KPI = ["consumo", "persone", "aperture", "allarme", "meteo", "raccolta"];
 const METEO = { "clear-night": "Sereno", cloudy: "Nuvoloso", fog: "Nebbia", hail: "Grandine", lightning: "Temporale", "lightning-rainy": "Temporale", partlycloudy: "Poco nuvoloso", pouring: "Pioggia forte", rainy: "Pioggia", snowy: "Neve", "snowy-rainy": "Nevischio", sunny: "Sole", windy: "Vento", "windy-variant": "Vento", exceptional: "Allerta" };
 function riquadroKpi(k) {
-  if (k === "consumo") { const c = S.cfg.energia.casa ? watt(S.cfg.energia.casa) : null; return [RIQUADRI[k], c != null ? fmtW(c) : "—", "energia"]; }
+  if (k === "consumo") { const c = completa() && S.cfg.energia.casa ? watt(S.cfg.energia.casa) : null; return [RIQUADRI[k], c != null ? fmtW(c) : "—", "energia"]; }
   if (k === "persone") { const p = Object.values(S.stati).filter((x) => x.entity_id.startsWith("person.")); const n = p.filter((x) => statoInCasa(x.state)).length; return [RIQUADRI[k], p.length ? n + " su " + p.length : "—", "persone"]; }
   if (k === "aperture") { const a0 = Object.keys(S.stati).filter((id) => eApertura(id) && visibileStanza(id)); const a = typeof perSez === "function" ? perSez("finestre", a0, (id) => eApertura(id)) : a0; const o = a.filter((id) => st(id).state === "on").length; return [RIQUADRI[k], a.length ? (o ? o + (o === 1 ? " aperta" : " aperte") : "Tutte chiuse") : "—", "finestra"]; }
   if (k === "allarme") { const a = Object.keys(S.stati).find((id) => dom(id) === "alarm_control_panel"); return [RIQUADRI[k], a ? testoAllarme(st(a).state) : "Nessuno", "sicurezza"]; }
@@ -513,6 +513,7 @@ function dopoCasa3d() {
 
 // ---------- Energia
 function vEnergia() {
+  if (!completa()) return `<section class="card bloccata">${ico("energia", "l")}<h2>Energia è inclusa nella licenza completa</h2><p class="mut" style="max-width:480px">Consumi della casa in tempo reale, fotovoltaico, batteria, grafico della giornata e gli elettrodomestici da accendere quando conviene.</p><button class="btn p" data-vai="impostazioni">Vedi la licenza</button></section>`;
   const e = S.cfg.energia;
   const sol = e.solare ? watt(e.solare) : null, rete = e.rete ? watt(e.rete) : null, bat = e.batteria ? watt(e.batteria) : null, liv = e.batteria_livello ? num(e.batteria_livello) : null;
   let casa = e.casa ? watt(e.casa) : null;
@@ -607,7 +608,7 @@ function vScenari() {
   return `<div class="scenari">
     <section class="card"><h2>Scene e automazioni</h2>
       ${scene.length ? `<div class="gruppo">Scene</div>${scene.map((id) => `<div class="voce-sc">${ico("play")}<div style="flex:1"><b>${esc(nomeE(id))}</b><small>${dom(id) === "script" ? "Script" : "Scena"}</small></div><button class="btn pic p" data-esegui="${id}">Attiva</button></div>`).join("")}` : ""}
-      <div class="gruppo">Automazioni</div>${auto.map((id) => { const on = st(id).state === "on"; const mia = String(attr(id, "id") || "").startsWith("nexalia_"); return `<div class="voce-sc"><div style="flex:1"><b>${esc(nomeE(id))}</b><small>${attr(id, "last_triggered") ? "Ultima volta " + new Date(attr(id, "last_triggered")).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "Mai eseguita"}${mia ? " · creata con Nexalia" : ""}</small></div>${mia ? `<button class="btn pic r" data-elimina-auto="${esc(attr(id, "id"))}" aria-label="Elimina">${ico("cestino", "s")}</button>` : ""}<button class="tg ${on ? "on" : ""}" data-auto="${id}" aria-label="${on ? "Disattiva" : "Attiva"} ${esc(nomeE(id))}"></button></div>`; }).join("") || '<div class="dim">Nessuna automazione.</div>'}
+      <div class="gruppo">${completa() ? "Automazioni" : "I tuoi scenari"}</div>${(completa() ? auto : auto.filter((id) => String(attr(id, "id") || "").startsWith("nexalia_"))).map((id) => { const on = st(id).state === "on"; const mia = String(attr(id, "id") || "").startsWith("nexalia_"); return `<div class="voce-sc"><div style="flex:1"><b>${esc(nomeE(id))}</b><small>${attr(id, "last_triggered") ? "Ultima volta " + new Date(attr(id, "last_triggered")).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "Mai eseguita"}${mia ? " · creata con Nexalia" : ""}</small></div>${mia ? `<button class="btn pic r" data-elimina-auto="${esc(attr(id, "id"))}" aria-label="Elimina">${ico("cestino", "s")}</button>` : ""}<button class="tg ${on ? "on" : ""}" data-auto="${id}" aria-label="${on ? "Disattiva" : "Attiva"} ${esc(nomeE(id))}"></button></div>`; }).join("") || (completa() ? '<div class="dim">Nessuna automazione.</div>' : '<div class="dim">Nessuno scenario creato.</div>')}${completa() ? "" : `<div class="dim" style="margin-top:8px">${ico("lucchetto", "s")} Le altre automazioni di Home Assistant si vedono e si comandano da qui con la licenza completa.</div>`}
     </section>
     <section class="card"><h2>Crea uno scenario</h2>
       <div class="gruppo">Quando</div><div class="scelte">${Object.entries(QUANDO).map(([k, v]) => `<button class="${nuovo.quando === k ? "on" : ""}" data-nq="${k}">${v}</button>`).join("")}</div>
@@ -674,7 +675,7 @@ function pannelli() {
   const l = S.cfg.licenza, e = S.cfg.energia, a = S.cfg.agente, as = S.cfg.aspetto || {}, ass = S.cfg.assist || {};
   const pot = (id) => attr(id, "device_class") === "power";
   const notif = (S.servizi && S.servizi.notify) || [];
-  const righe = [["Sezioni", "Tutte tranne Casa 3D", "Tutte"], ["Agente, stanze, scenari", "Sì", "Sì"], ["Casa 3D", "No", "Sì"], ["Accesso da fuori casa", "No", "Sì"], ["Backup e ripristino", "No", "Sì"]];
+  const righe = [["Sezioni", "Tutte tranne Casa 3D ed Energia", "Tutte"], ["Agente, stanze, scenari", "Sì", "Sì"], ["Casa 3D", "No", "Sì"], ["Energia", "No", "Sì"], ["Automazioni", "No", "Sì"], ["Temi Vetro", "No", "Sì"], ["PIN dell'antifurto", "No", "Sì"], ["Diagnosi", "No", "Sì"], ["Accesso da fuori casa", "No", "Sì"], ["Backup e ripristino", "No", "Sì"]];
   const sez = S.cfg.sezioni || [];
   const agenti = Object.keys(S.stati).filter((id) => dom(id) === "conversation");
   const pers = S.cfg.personalizza || {};

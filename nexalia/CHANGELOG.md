@@ -1,5 +1,10 @@
 # Novità
 
+## 1.26.0
+
+- Licenza completa: ora includono anche Energia, Automazioni, temi Vetro, PIN dell'antifurto e Diagnosi. Chi ha già impostato il PIN lo mantiene attivo e può toglierlo; per sceglierne uno nuovo serve la licenza completa.
+- Scenari: con la versione gratuita restano gli scenari creati con Nexalia e le scene.
+
 ## 1.25.1
 - Correzione per tutti: nelle stanze non compaiono più le entità tecniche dei dispositivi (diagnostica, firmware, eventi) e, quando il dispositivo ha già un comando principale, nemmeno pulsanti, batteria, coperchio, connessione e «problema». Esempio: un hub dell'antifurto mostra solo il pannello dell'allarme invece di 8 riquadri.
 

@@ -513,6 +513,7 @@ function htmlBarraRapida() {
       <div class="gruppo">Aggiungi un tasto</div><div class="scelte">${altre.map((s) => `<button data-nx-barra-add="${s.id}">${ico(s.ic, "s")}${esc(s.nome)}</button>`).join("")}</div>` : ""}`;
 }
 function pannelloAutomazioni() {
+  if (!completa()) return visTg("scenari") + bloccoCompleta("Le automazioni sono incluse nella licenza completa", "Tutte le automazioni di Home Assistant in un posto: le vedi, le accendi e le spegni con un tocco.");
   const au = tutteId().filter((id) => dom(id) === "automation").sort((a, b) => nomeE(a).localeCompare(nomeE(b)));
   const on = au.filter((id) => st(id).state === "on").length;
   return `${visTg("scenari")}
@@ -557,7 +558,7 @@ function pannelloRuntime() {
     <div class="riga" style="margin-top:12px"><button class="btn pic" data-cerca-agg>Cerca aggiornamenti</button><button class="btn pic" data-nx-ricarica>Ricarica i dati</button></div>`;
 }
 const pannelliEsistenti = (B) => ({
-  energia: { cat: "energia", ic: "energia", tit: "Energia", kw: "energia consumo fotovoltaico rete batteria contatore prezzo", html: () => visTg("energia") + B.energia.html() },
+  energia: { cat: "energia", ic: "energia", tit: "Energia", kw: "energia consumo fotovoltaico rete batteria contatore prezzo", html: () => visTg("energia") + (completa() ? B.energia.html() : bloccoCompleta("Energia è inclusa nella licenza completa", "Consumi in tempo reale, fotovoltaico, batteria e grafico della giornata.")) },
   stanze: { cat: "casa", ic: "stanze", tit: "Stanze", kw: "stanze aree piani", html: () => visTg("stanze") + B.stanze.html() },
   persone: { cat: "casa", ic: "persone", tit: "Persone", kw: "persone presenza telefono batteria", html: () => visTg("persone") + pannelloPersone() },
   sicurezza: { cat: "sicurezza", ic: "sicurezza", tit: "Sicurezza", kw: "sicurezza allarme antifurto telecamere", html: () => visTg("sicurezza") + `<p class="mut">La centrale, le modalità, la sirena, la zona e i tasti dell'antifurto sono in <a href="#" data-pannello="home">Impostazioni › Home</a>.</p>${datalist("camera")}<div class="gruppo">Telecamere</div>${elementiDi("telecamere").map((el, i) => `<div class="ed-box elem-ed"><div class="riga" style="margin-bottom:10px"><input type="text" data-nx-cfg="sez_gen.telecamere.elementi.${i}.nome" value="${esc(el.nome || "")}" placeholder="Nome (es. Giardino)" style="flex:1;font-weight:600"><button class="btn pic r" data-nx-el-del="telecamere|${i}" aria-label="Elimina">${ico("cestino", "s")}</button></div><div class="griglia">${campoSpec(`sez_gen.telecamere.elementi.${i}`, ["camera", "Telecamera", "camera"])}${campoSpec(`sez_gen.telecamere.elementi.${i}`, ["live", "Video dal vivo nella tessera (invece di un'istantanea ogni pochi secondi)", "c"])}</div></div>`).join("") || '<p class="dim">Nexalia mostra da sola tutte le telecamere. Aggiungile qui per dare un nome o il video dal vivo.</p>'}<div class="riga" style="margin-top:8px"><button class="btn pic p" data-nx-el-add="telecamere">＋ Aggiungi telecamera</button></div>` },
@@ -1749,6 +1750,12 @@ pannelli = function () {
   const P = _pannelliPin();
   P.antifurto_pin = { cat: "sicurezza", ic: "sicurezza", tit: "PIN dell'antifurto", kw: "pin codice antifurto allarme disinserire inserire sicurezza tastierino", html: () => {
     const cp = S.cfg.antifurto_pin || {};
+    if (!completa() && !cp.attivo) return bloccoCompleta("Il PIN dell'antifurto è incluso nella licenza completa", "Dalla plancia l'antifurto si disinserisce solo dopo aver digitato il PIN.");
+    if (!completa()) return `<p class="mut">Il PIN che hai impostato resta attivo: dalla plancia l'antifurto si disinserisce solo dopo averlo digitato. Per cambiarlo serve la licenza completa.</p>
+    <div class="voce-imp"><div><b>Stato</b><small>PIN attivo</small></div><span class="badge casa">Attivo</span></div>
+    <label class="campo">PIN attuale<input type="password" inputmode="numeric" maxlength="8" id="nxPinVecchio" autocomplete="off"></label>
+    <div class="riga" style="margin:10px 0 16px"><button class="btn r" data-nx-pin-togli>Togli il PIN</button></div>
+    ${bloccoCompleta("Cambia il PIN con la licenza completa", "Scegli un nuovo PIN e decidi se chiederlo anche per inserire l'antifurto.")}`;
     const chiede = Object.keys(S.stati).filter((id) => dom(id) === "alarm_control_panel" && attr(id, "code_format"));
     return `<p class="mut">Con il PIN, dalla plancia l'antifurto si disinserisce solo dopo averlo digitato. Serve soprattutto se la tua centrale non chiede già un codice. Il PIN resta solo su questo Home Assistant, protetto.</p>
     ${chiede.length ? `<p class="mut">${esc(chiede.map(nomeE).join(", "))} ${chiede.length === 1 ? "chiede" : "chiedono"} già il ${chiede.length === 1 ? "suo" : "loro"} codice: per ${chiede.length === 1 ? "questa centrale" : "queste centrali"} Nexalia usa quello.</p>` : ""}
@@ -1936,7 +1943,7 @@ async function creaDiagnosi() {
 const _pannelliDiag = pannelli;
 pannelli = function () {
   const P = _pannelliDiag();
-  P.diagnosi = { cat: "avanzate", ic: "aiuto", tit: "Diagnosi", kw: "diagnosi problemi assistenza rapporto errori registro log supporto aiuto non funziona", html: () => `
+  P.diagnosi = { cat: "avanzate", ic: "aiuto", tit: "Diagnosi", kw: "diagnosi problemi assistenza rapporto errori registro log supporto aiuto non funziona", html: () => !completa() ? bloccoCompleta("La diagnosi è inclusa nella licenza completa", "Nexalia controlla collegamento, plancia e permessi e prepara un rapporto da mandare all'assistenza.") : `
     <p class="mut">Se qualcosa non va, crea il rapporto: Nexalia controlla collegamento, licenza, plancia predefinita e permessi, e prepara un riepilogo da mandare all'assistenza. Non contiene password né codici completi.</p>
     <div class="riga" style="margin:8px 0 14px"><button class="btn p" data-nx-diag>${ico("aggiorna", "s")}Crea il rapporto</button></div>
     ${diagRapporto ? `<div class="diag">${diagRapporto.controlli.map(([ok, n, v]) => `<div class="voce-imp"><span class="diag-st ${ok ? "ok" : "ko"}">${ok ? "✓" : "!"}</span><div><b>${esc(n)}</b><small>${esc(v)}</small></div></div>`).join("")}</div>
@@ -1995,7 +2002,7 @@ const cmpV = (a, b) => { const x = String(a).split(".").map(Number), y = String(
 function htmlNovita(lista, finestraNuove) {
   const voci = lista.flatMap((n) => n.voci.map((x) => ({ ...x, v: n.v })));
   return `${voci.map((x) => `<article class="nov-voce"><img src="${esc(x.img)}" alt="" loading="lazy" onerror="this.remove()"><div><div class="nov-v">Nexalia ${esc(x.v)}${x.licenza ? ` · <span class="badge ${completa() ? "casa" : "blu"}">${completa() ? "Incluso nella tua licenza" : "Con la licenza completa"}</span>` : ""}</div><h3>${esc(x.tit)}</h3><p>${esc(x.testo)}</p></div></article>`).join("")}
-    ${!completa() ? `<div class="nov-lic"><div><b>Sblocca tutto con la licenza completa</b><small>Casa 3D, accesso da fuori casa, backup su file e tutte le sezioni nuove · 39 € all'anno</small></div><button class="btn p" data-nx-nov-licenza>Scopri la licenza</button></div>` : ""}
+    ${!completa() ? `<div class="nov-lic"><div><b>Sblocca tutto con la licenza completa</b><small>Casa 3D, energia, automazioni, temi Vetro, accesso da fuori casa, avvisi su telefono e Alexa, backup e tutte le novità · 39 € all'anno</small></div><button class="btn p" data-nx-nov-licenza>Scopri la licenza</button></div>` : ""}
     ${finestraNuove ? `<div class="riga" style="margin-top:14px"><span class="spazio"></span><button class="btn p" data-nx-nov-ok>Ho capito</button></div>` : ""}`;
 }
 function controllaNovita() {

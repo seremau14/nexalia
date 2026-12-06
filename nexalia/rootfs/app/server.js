@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.25.1";
+const VERSIONE = "1.26.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -978,6 +978,7 @@ async function api(req, res, p) {
     if (!puoConfigurare(req)) return json(res, { ok: false, errore: "Solo l'amministratore della plancia" }, 403);
     const b = await corpo(req);
     if (pinAttivo()) { const v = verificaPin(b.vecchio); if (!v.ok) return json(res, { ok: false, errore: v.errore === "PIN sbagliato" ? "Il PIN attuale è sbagliato" : v.errore }, 403); }
+    if (!completa() && !(b.nuovo === "" || b.nuovo === null)) return json(res, { ok: false, errore: "Il PIN dell'antifurto si imposta con la licenza completa" }, 403);
     if (b.nuovo === "" || b.nuovo === null) { delete config.antifurto_pin; salva(); inviaSSE("config", configPubblica()); return json(res, { ok: true, config: configPubblica() }); }
     if (b.nuovo !== undefined) {
       if (!/^\d{4,8}$/.test(String(b.nuovo))) return json(res, { ok: false, errore: "Il PIN deve avere da 4 a 8 cifre" }, 400);
@@ -1178,6 +1179,7 @@ async function api(req, res, p) {
     return json(res, { ok: true });
   }
   if (p === "/api/diagnosi" && req.method === "GET") {
+    if (!completa()) return json(res, { ok: false, errore: "La diagnosi è inclusa nella licenza completa" }, 403);
     if (!puoConfigurare(req)) return json(res, { ok: false, errore: "Solo l'amministratore della plancia" }, 403);
     const l = config.licenza || {}, cod = String(l.codice || "");
     const dom = {}; for (const id of Object.keys(ha.stati)) { const d = id.split(".")[0]; dom[d] = (dom[d] || 0) + 1; }
