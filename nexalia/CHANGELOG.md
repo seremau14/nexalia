@@ -1,5 +1,8 @@
 # Novità
 
+## 1.25.1
+- Correzione per tutti: nelle stanze non compaiono più le entità tecniche dei dispositivi (diagnostica, firmware, eventi) e, quando il dispositivo ha già un comando principale, nemmeno pulsanti, batteria, coperchio, connessione e «problema». Esempio: un hub dell'antifurto mostra solo il pannello dell'allarme invece di 8 riquadri.
+
 ## 1.25.0
 - **Avvisi su telefono, Alexa e Google Home** (licenza completa): in Impostazioni › Avvisi scegli per ogni tipo di avviso (rifiuti, urgenti, sicurezza, campanello, allerte meteo, persone, elettrodomestici, casa) se arriva sul telefono, detto dagli Echo o dalle casse Google Home, con un tasto per ciascuno. La sera prima della raccolta gli altoparlanti dicono cosa portare fuori. Silenzio di notte regolabile.
 - Gli Echo collegati senza Alexa Media Player (per esempio con VACA) parlano con la sintesi vocale di Home Assistant.

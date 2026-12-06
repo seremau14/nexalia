@@ -366,7 +366,20 @@ const camAlexa = (id) => {
   const e = S.entita.find((x) => x.id === id), d = e && e.dispositivo && S.dispositivi.find((x) => x.id === e.dispositivo);
   return (e && e.piattaforma === "alexa_media") || !!(d && /amazon/i.test(d.produttore || "") && /echo|alexa/i.test((d.modello || "") + " " + (d.nome || ""))) || /alexa|echo_show/i.test(id);
 };
-const visibileStanza = (id) => st(id) && !(S.cfg.nascoste || []).includes(id) && !camAlexa(id);
+// entità «tecniche» che nelle stanze non servono: diagnostica e configurazione, aggiornamenti firmware, eventi,
+// e — se lo stesso dispositivo ha già un comando principale — pulsanti, batteria, coperchio, connessione e «problema»
+const DC_TECNICHE = ["tamper", "connectivity", "problem", "update"];
+function tecnica(id) {
+  const e = S.entita.find((x) => x.id === id); if (!e) return false;
+  if (e.nascosta || e.categoria) return true;
+  const d = dom(id), dc = attr(id, "device_class");
+  if (d === "update") return true;
+  if (d === "event" && dc !== "doorbell") return true;
+  const secondaria = d === "button" || (d === "binary_sensor" && DC_TECNICHE.includes(dc)) || (d === "sensor" && (dc === "battery" || /tipo_connessione|segnale|signal|rssi|wifi|ip_address|indirizzo_ip|uptime|ultimo_riavvio|last_restart/.test(id)));
+  if (!secondaria || !e.dispositivo) return false;
+  return S.entita.some((x) => x.id !== id && x.dispositivo === e.dispositivo && !x.nascosta && !x.categoria && st(x.id) && !["sensor", "binary_sensor", "button", "event", "update"].includes(dom(x.id)));
+}
+const visibileStanza = (id) => st(id) && !(S.cfg.nascoste || []).includes(id) && !camAlexa(id) && !tecnica(id);
 
 function finestra(html) { const f = $("#finestra"); f.classList.remove("nov-fin"); $(".pannello", f).innerHTML = html; f.hidden = false; const p = $(".pannello input,.pannello button", f); if (p) p.focus(); }
 function chiudiFinestra() { $("#finestra").hidden = true; disegna(); }
