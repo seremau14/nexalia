@@ -1,5 +1,10 @@
 # Novità
 
+## 1.25.0
+- **Avvisi su telefono, Alexa e Google Home** (licenza completa): in Impostazioni › Avvisi scegli per ogni tipo di avviso (rifiuti, urgenti, sicurezza, campanello, allerte meteo, persone, elettrodomestici, casa) se arriva sul telefono, detto dagli Echo o dalle casse Google Home, con un tasto per ciascuno. La sera prima della raccolta gli altoparlanti dicono cosa portare fuori. Silenzio di notte regolabile.
+- Gli Echo collegati senza Alexa Media Player (per esempio con VACA) parlano con la sintesi vocale di Home Assistant.
+- Correzione per tutti: con le notifiche sul telefono, il promemoria dei rifiuti e l'avviso della lavatrice seguono la categoria «Casa e consigli».
+
 ## 1.24.0
 - **Icone piene** (licenza completa): nuovo stile per tutte le icone della plancia, colorate a tinta piena con i dettagli chiari, più grandi e dentro un cerchio. Si accende in Impostazioni › Generali.
 

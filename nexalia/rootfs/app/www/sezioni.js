@@ -1962,6 +1962,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.25.0", voci: [
+    { licenza: true, tit: "Avvisi su telefono, Alexa e Google Home", img: "novita/lavatrice.webp", testo: "Per ogni avviso scegli dove arriva: sul telefono, detto dagli Echo o dalle casse Google Home. La sera prima della raccolta: «Stasera porta fuori la plastica». Funziona anche con gli Echo collegati con VACA. Si regola in Impostazioni › Avvisi: telefono, Alexa e Google." },
+  ] },
   { v: "1.24.0", voci: [
     { licenza: true, tit: "Icone piene", img: "novita/icone-piene.webp", testo: "Un nuovo stile per tutte le icone della plancia: colorate a tinta piena, più grandi e dentro un cerchio, come in un'app. Si accende in Impostazioni › Generali › Icone piene." },
   ] },
@@ -2233,7 +2236,7 @@ pannelli = function () {
     ${c.attivo ? `<div class="gruppo">Dove arriva ogni avviso</div>
     ${CN_CAT.map(([k, n, s]) => { const r = c.matrice[k] || {}; return `<div class="cn-riga"><div><b>${n}</b><small>${s}</small></div><div class="cn-scelte">${cnChip(r.tel, `data-nx-cn-m="${k}:tel"`, "Telefono", "telefono")}${cnChip(r.alexa, `data-nx-cn-m="${k}:alexa"`, "Alexa", "media")}${cnChip(r.google, `data-nx-cn-m="${k}:google"`, "Google", "media")}</div></div>`; }).join("")}
     <div class="gruppo">Echo che parlano (Alexa)</div>
-    ${cnDisp === undefined ? '<div class="dim">Cerco gli Echo…</div>' : d.alexa.length ? `<div class="cn-scelte cn-wrap">${d.alexa.map((id) => cnChip(echi.includes(id), `data-nx-cn-a="${esc(id)}"`, esc(nomeE(id)))).join("")}</div><div class="riga" style="margin-top:8px"><button class="btn pic" data-nx-cn-prova="alexa">Prova su Alexa</button></div>` : `<p class="mut">Nessun Echo trovato: serve l'integrazione Alexa Media Player in Home Assistant.</p>`}
+    ${cnDisp === undefined ? '<div class="dim">Cerco gli Echo…</div>' : d.alexa.length ? `<div class="cn-scelte cn-wrap">${d.alexa.map((id) => cnChip(echi.includes(id), `data-nx-cn-a="${esc(id)}"`, esc(nomeE(id)))).join("")}</div><div class="riga" style="margin-top:8px"><button class="btn pic" data-nx-cn-prova="alexa">Prova su Alexa</button></div>` : `<p class="mut">Nessun Echo trovato: serve l'integrazione Alexa Media Player in Home Assistant, oppure un Echo collegato come lettore (per esempio con VACA).</p>`}
     <div class="gruppo">Casse Google Home / Nest</div>
     ${cnDisp === undefined ? '<div class="dim">Cerco le casse…</div>' : d.google.length ? `<div class="cn-scelte cn-wrap">${d.google.map((id) => cnChip(c.google.casse.includes(id), `data-nx-cn-g="${esc(id)}"`, esc(nomeE(id)))).join("")}</div>
       <label class="campo">Voce da usare<select data-nx-cn-tts><option value="">Automatica</option>${d.tts.map((x) => `<option value="${esc(x)}" ${x === c.google.tts ? "selected" : ""}>${esc(nomeE(x))}</option>`).join("")}</select></label>
