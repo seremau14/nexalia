@@ -244,7 +244,7 @@
         <div class="c3n-seg"><button data-c3n-v="alto">⬇ Dall'alto</button><button data-c3n-v="iso" class="on">◇ Isometrica</button><button data-c3n-v="stanza">▭ Per stanza</button></div>
         <button class="c3n-ib on" data-c3n-t="mobili" title="Mobili">🛋️</button><button class="c3n-ib" data-c3n-t="calore" title="Mappa del calore">🌡️</button>
         <button class="c3n-ib" data-c3n-foto title="Salva immagine">📷</button><button class="c3n-ib" data-c3n-full title="Schermo intero">⤢</button>
-        <button class="btn pic" data-modifica3d>✏️ Modifica</button>
+        ${S.configuratore === false ? "" : '<button class="btn pic" data-modifica3d>✏️ Modifica</button>'}
       </div>
       <div class="c3n-zoom"><button class="c3n-ib" data-c3n-z="1.2">＋</button><button class="c3n-ib" data-c3n-z="0.833">－</button></div>
       <div class="c3n-leg">18°<i></i>25°</div>

@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.28.0";
+const VERSIONE = "1.28.1";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -270,7 +270,7 @@ function collegaHA() {
       else if (msg.type === "auth_ok") {
         if (gen !== haGen) { try { ws.close(); } catch (e) {} return; }
         clearTimeout(tAvvio); haTentativi = 0;
-        ha.pronto = true; statHA.versione = msg.ha_version || ""; log("Collegato a Home Assistant", msg.ha_version || "");
+        ha.pronto = true; statHA.versione = msg.ha_version || ""; log("Collegato a Home Assistant", msg.ha_version || ""); setTimeout(() => caricaUtentiHA().catch(() => {}), 3000);
         try {
           await wsChiama({ type: "subscribe_events", event_type: "state_changed" });
           for (const e of ["area_registry_updated", "entity_registry_updated", "device_registry_updated"]) await wsChiama({ type: "subscribe_events", event_type: e });
@@ -976,13 +976,30 @@ function utenteDi(req) {
   const h = (k) => { try { return decodeURIComponent(String(req.headers[k] || "")); } catch (e) { return String(req.headers[k] || ""); } };
   return { id: h("x-remote-user-id"), nome: h("x-remote-user-name"), visibile: h("x-remote-user-display-name") };
 }
+// chi è amministratore in Home Assistant: solo loro cambiano le impostazioni di Nexalia
+const UTENTI_HA = { admin: {}, quando: 0, inCorso: false };
+async function caricaUtentiHA() {
+  if (UTENTI_HA.inCorso || !ha.pronto) return; UTENTI_HA.inCorso = true;
+  try {
+    const l = await wsChiama({ type: "config/auth/list" });
+    const m = {}; for (const u of l || []) m[u.id] = !!(u.is_owner || (u.group_ids || []).includes("system-admin"));
+    UTENTI_HA.admin = m; UTENTI_HA.quando = Date.now();
+  } catch (e) { log("Utenti HA:", e.message); UTENTI_HA.quando = Date.now(); }
+  UTENTI_HA.inCorso = false;
+}
+setInterval(() => caricaUtentiHA().catch(() => {}), 10 * 60000);
 function puoConfigurare(req) {
-  const a = String((config.generali && config.generali.admin) || "").trim().toLowerCase();
-  if (!a) return true;
   const u = utenteDi(req);
-  return [u.nome, u.visibile, u.id].some((x) => x && x.toLowerCase() === a);
+  const a = String((config.generali && config.generali.admin) || "").trim().toLowerCase();
+  if (a) return [u.nome, u.visibile, u.id].some((x) => x && x.toLowerCase() === a);
+  if (!u.id) return true; // accesso diretto o da fuori casa: è la plancia del proprietario
+  const ad = UTENTI_HA.admin[u.id];
+  if (ad === undefined) { if (Date.now() - UTENTI_HA.quando > 60000) caricaUtentiHA().catch(() => {}); return true; }
+  return ad;
 }
 async function api(req, res, p) {
+  if (req.method !== "GET" && ["/api/licenza/attiva", "/api/licenza/disattiva", "/api/canali/prova", "/api/campanello/prova", "/api/lavaggi/prova", "/api/automazione", "/api/diario"].includes(p) && !puoConfigurare(req))
+    return json(res, { ok: false, errore: "Solo un amministratore di Home Assistant può farlo" }, 403);
   if (p === "/api/stato" && req.method === "GET") {
     return json(res, {
       versione: VERSIONE, collegato: ha.pronto, utente: utenteDi(req), configuratore: puoConfigurare(req),

@@ -1,5 +1,9 @@
 # Novità
 
+## 1.28.1
+
+- Correzione: Nexalia ora è visibile nella barra laterale anche agli utenti di Home Assistant che non sono amministratori (per esempio i familiari). Usano la plancia normalmente; le Impostazioni di Nexalia, la modifica della Casa 3D, la licenza e le prove degli avvisi restano solo agli amministratori.
+
 ## 1.28.0
 
 - Ricarica intelligente del tablet (licenza completa): la presa o il modulo del caricatore si accende quando la batteria del tablet scende alla soglia minima (20%) e si spegne alla massima (99%). Se il tablet smette di mandare il livello della batteria per 30 minuti, il caricatore viene acceso per sicurezza con un avviso. Impostazioni › Ricarica del tablet.
