@@ -1,5 +1,9 @@
 # Novità
 
+## 1.27.0
+
+- Casa 3D tutta nuova (licenza completa): vista "casa delle bambole" con pavimenti, pareti e mobili, luci che illuminano le stanze, icone dei dispositivi da toccare, temperatura, umidità e CO₂ per stanza, pannello della casa, scenari e dettagli della stanza. Viste Dall'alto, Isometrica e Per stanza, mappa del calore, foto e schermo intero. Mostra solo i dispositivi assegnati alle stanze che servono sulla mappa (luci, prese, tapparelle, clima, serrature, TV, porte, finestre e movimento). Pianta, pareti e mobili si modificano come prima con Modifica.
+
 ## 1.26.0
 
 - Licenza completa: ora includono anche Energia, Automazioni, temi Vetro, PIN dell'antifurto e Diagnosi. Chi ha già impostato il PIN lo mantiene attivo e può toglierlo; per sceglierne uno nuovo serve la licenza completa.

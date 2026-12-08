@@ -1969,6 +1969,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.27.0", voci: [
+    { licenza: true, tit: "Casa 3D tutta nuova", img: "novita/casa3d-nuova.webp", testo: "La casa vista dall'alto come una casa delle bambole: pavimenti, pareti e mobili, le luci accese che illuminano la stanza e le icone dei dispositivi da toccare. Per ogni stanza temperatura, umidità e CO₂, con l'avviso quando l'aria è da cambiare. Viste Dall'alto, Isometrica e Per stanza, mappa del calore e i tuoi scenari a portata di mano. Le stanze, le pareti e i mobili si sistemano come prima con Modifica." },
+  ] },
   { v: "1.25.0", voci: [
     { licenza: true, tit: "Avvisi su telefono, Alexa e Google Home", img: "novita/lavatrice.webp", testo: "Per ogni avviso scegli dove arriva: sul telefono, detto dagli Echo o dalle casse Google Home. La sera prima della raccolta: «Stasera porta fuori la plastica». Funziona anche con gli Echo collegati con VACA. Si regola in Impostazioni › Avvisi: telefono, Alexa e Google." },
   ] },
