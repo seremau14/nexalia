@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.27.0";
+const VERSIONE = "1.28.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -292,6 +292,7 @@ function collegaHA() {
           try { agenteCambio(entity_id, old_state, new_state); } catch (er) { log("Agente:", er.message); }
           try { controllaCampanello(entity_id, old_state, new_state); } catch (er) { log("Campanello:", er.message); }
           if (entity_id.startsWith("sensor.") && LAVAGGI !== undefined) { try { controllaLavaggi(); } catch (er) {} }
+          { const rc = cfgRC(); if (entity_id === rc.batteria || entity_id === rc.presa) { try { controllaRicarica(); } catch (er) {} } }
           try { if (old_state && new_state && old_state.state !== new_state.state) avvisiAlexa(entity_id, new_state); } catch (er) {}
         } else { clearTimeout(ha.tRicarica); ha.tRicarica = setTimeout(() => caricaRegistri().catch(() => {}), 1500); }
       }
@@ -443,6 +444,43 @@ function controllaLavaggi() {
   }
 }
 setInterval(() => { try { controllaLavaggi(); } catch (e) { log("Lavaggi:", e.message); } }, Math.max(500, 30000 * FL_T));
+
+// ---------------------------------------------------------------- ricarica intelligente del tablet (licenza completa)
+// la presa del caricatore si accende quando la batteria scende alla soglia minima e si spegne alla massima
+const RC_PREDEF = { attivo: false, batteria: "", presa: "", min: 20, max: 99 };
+const cfgRC = () => ({ ...RC_PREDEF, ...((config.generali || {}).ricarica || {}) });
+const RC = { mancaDa: 0, avvisato: false, ultima: 0, T: Number(process.env.NEXALIA_TEMPI_RICARICA) || 1 };
+const livelloBatteria = (id) => { const x = ha.stati[id]; const v = x ? parseFloat(x.state) : NaN; return isFinite(v) ? v : NaN; };
+function batterieDisponibili() {
+  return Object.entries(ha.stati).filter(([id, x]) => id.startsWith("sensor.") && ((x.attributes || {}).device_class === "battery" || /batter/.test(id)) && ((x.attributes || {}).unit_of_measurement === "%"))
+    .map(([id, x]) => ({ id, nome: (x.attributes || {}).friendly_name || id, v: livelloBatteria(id), tablet: /tablet|teclast|fully|kiosk|tab\b|pad\b|lenovo|samsung|galaxy|android|plancia|muro/i.test(id + " " + ((x.attributes || {}).friendly_name || "")) }))
+    .sort((a, b) => (b.tablet - a.tablet) || a.nome.localeCompare(b.nome));
+}
+const preseDisponibili = () => Object.entries(ha.stati).filter(([id]) => id.startsWith("switch.") || id.startsWith("input_boolean.")).filter(([id]) => { const e = ha.entita.find((x) => x.id === id); return !(e && (e.nascosta || e.categoria)); })
+  .map(([id, x]) => ({ id, nome: (x.attributes || {}).friendly_name || id, stato: x.state }));
+async function accendiPresa(id, on) { await servizio(id.split(".")[0], on ? "turn_on" : "turn_off", { entity_id: id }); RC.ultima = Date.now(); }
+function controllaRicarica() {
+  const c = cfgRC();
+  if (!completa() || !c.attivo || !c.batteria || !c.presa) return;
+  const p = ha.stati[c.presa]; if (!p || p.state === "unavailable") return;
+  const ora = Date.now(), v = livelloBatteria(c.batteria), min = Number(c.min) || 20, max = Number(c.max) || 99;
+  if (isNaN(v)) {
+    // il tablet non manda più la batteria: dopo 30 minuti accendo il caricatore per sicurezza e avviso una volta
+    if (!RC.mancaDa) RC.mancaDa = ora;
+    if (!RC.avvisato && ora - RC.mancaDa >= 30 * 60000 * RC.T) {
+      RC.avvisato = true;
+      if (p.state === "off") accendiPresa(c.presa, true).catch(() => {});
+      annota({ icona: "batteria", titolo: "Tablet: batteria non disponibile", testo: "Ho acceso il caricatore per sicurezza", stanza: "Casa" });
+      notifica("Nexalia", "Il tablet a muro non manda più il livello della batteria: ho acceso il caricatore per sicurezza.", "casa").catch(() => {});
+    }
+    return;
+  }
+  RC.mancaDa = 0; RC.avvisato = false;
+  if (ora - RC.ultima < 60000 * RC.T) return; // niente accendi/spegni a raffica
+  if (v <= min && p.state === "off") { accendiPresa(c.presa, true).catch((e) => log("Ricarica:", e.message)); annota({ icona: "batteria", titolo: "Tablet in carica", testo: "Batteria al " + Math.round(v) + "%", stanza: "Casa" }); }
+  else if (v >= max && p.state === "on") { accendiPresa(c.presa, false).catch((e) => log("Ricarica:", e.message)); annota({ icona: "batteria", titolo: "Tablet carico", testo: "Batteria al " + Math.round(v) + "%: caricatore spento", stanza: "Casa" }); }
+}
+setInterval(() => { try { controllaRicarica(); } catch (e) { log("Ricarica:", e.message); } }, Math.max(500, 60000 * RC.T));
 
 // ---------------------------------------------------------------- campanello: telecamera in primo piano e notifica
 const CB_PREDEF = { attivo: true, campanello: "", telecamera: "", apri: "", durata: 60, suono: true };
@@ -1165,6 +1203,7 @@ async function api(req, res, p) {
     if (b.dove === "alexa") { const e = (b.echi && b.echi.length ? b.echi : echiScelti()); if (!e.length) return json(res, { ok: false, errore: "Scegli almeno un Echo" }, 400); await diAlexa(frase, e); return json(res, { ok: true }); }
     return json(res, { ok: false, errore: "Canale sconosciuto" }, 400);
   }
+  if (p === "/api/ricarica" && req.method === "GET") { const c = cfgRC(); return json(res, { ok: true, completa: completa(), cfg: c, batterie: batterieDisponibili(), prese: preseDisponibili(), livello: c.batteria ? livelloBatteria(c.batteria) : null, presa: c.presa && ha.stati[c.presa] ? ha.stati[c.presa].state : null }); }
   if (p === "/api/lavaggi" && req.method === "GET") return json(res, { ok: true, completa: completa(), elenco: elettroSorvegliati().map((e) => ({ ...e, watt: wattDi(e.id), acceso: !!(LAVAGGI[e.id] || {}).acceso })) });
   if (p === "/api/lavaggi/prova" && req.method === "POST") {
     if (!completa()) return json(res, { ok: false, errore: "L'avviso di fine lavaggio è incluso nella licenza completa" }, 403);

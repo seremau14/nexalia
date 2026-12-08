@@ -1969,6 +1969,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.28.0", voci: [
+    { licenza: true, tit: "Ricarica intelligente del tablet", img: "novita/ricarica.webp", testo: "Il caricatore del tablet a muro si accende quando la batteria scende al 20% e si spegne al 99% (le soglie le scegli tu): la batteria dura molto di più. Serve una presa smart o un modulo, per esempio Sonoff, sull'alimentazione del caricatore. Se il tablet smette di mandare la batteria, accendo il caricatore per sicurezza e ti avviso. Si regola in Impostazioni › Ricarica del tablet." },
+  ] },
   { v: "1.27.0", voci: [
     { licenza: true, tit: "Casa 3D tutta nuova", img: "novita/casa3d-nuova.webp", testo: "La casa vista dall'alto come una casa delle bambole: pavimenti, pareti e mobili, le luci accese che illuminano la stanza e le icone dei dispositivi da toccare. Per ogni stanza temperatura, umidità e CO₂, con l'avviso quando l'aria è da cambiare. Viste Dall'alto, Isometrica e Per stanza, mappa del calore e i tuoi scenari a portata di mano. Le stanze, le pareti e i mobili si sistemano come prima con Modifica." },
   ] },
@@ -2205,6 +2208,51 @@ pannelli = function () {
     ${flElenco === undefined ? '<div class="dim">Cerco gli elettrodomestici…</div>' : el.length ? el.map((e) => `<div class="voce-imp"><div><b>${esc(e.nome)}</b><small>${isNaN(e.watt) || e.watt == null ? "consumo non disponibile" : Math.round(e.watt) + " W"} · ${e.acceso ? "in funzione" : "fermo"}${e.auto ? " · trovato da solo" : ""}</small></div><div class="riga" style="flex:0 0 auto;margin-left:auto">${!e.escluso ? `<button class="btn pic" data-nx-fl-prova="${esc(e.id)}">Prova</button>` : ""}<button class="tg ${e.escluso ? "" : "on"}" data-nx-fl-el="${esc(e.id)}" aria-label="${esc(e.nome)}"></button></div></div>`).join("")
       : `<p class="mut">Non ho trovato sensori di consumo per lavatrice, lavastoviglie o asciugatrice. Aggiungili in Impostazioni › Elettrodomestici scegliendo il tipo e il sensore «Consumo (W)».</p>`}
     <div class="riga" style="margin-top:10px"><button class="btn pic" data-nx-fl-aggiorna>Aggiorna</button></div>`;
+  } };
+  return P;
+};
+
+// ================================================================== Ricarica intelligente del tablet (licenza completa)
+let rcDati = null;
+const rcCfg = () => ({ attivo: false, batteria: "", presa: "", min: 20, max: 99, ...((S.cfg.generali || {}).ricarica || {}) });
+async function caricaRC() { try { rcDati = await api("api/ricarica"); } catch (e) { rcDati = { batterie: [], prese: [] }; } if (S.scheda === "impostazioni") disegna(); }
+async function salvaRC(parz) { await salvaCfg({ generali: { ...(S.cfg.generali || {}), ricarica: { ...rcCfg(), ...parz } } }); rcDati = null; disegna(); }
+document.addEventListener("click", (ev) => {
+  const t = ev.target.closest("[data-nx-rc-attivo],[data-nx-rc-aggiorna]"); if (!t) return;
+  if (t.dataset.nxRcAttivo !== undefined) { const c = rcCfg(); if (!c.attivo && (!c.batteria || !c.presa)) return avviso("Scegli prima la batteria del tablet e la presa del caricatore", "err"); return salvaRC({ attivo: !c.attivo }); }
+  if (t.dataset.nxRcAggiorna !== undefined) { rcDati = null; disegna(); }
+});
+document.addEventListener("change", (ev) => {
+  const t = ev.target.closest("[data-nx-rc]"); if (!t) return;
+  const k = t.dataset.nxRc, c = rcCfg();
+  if (k === "min" || k === "max") {
+    let v = Math.round(Number(t.value)); if (!isFinite(v)) return;
+    v = Math.max(5, Math.min(100, v));
+    const min = k === "min" ? v : c.min, max = k === "max" ? v : c.max;
+    if (max - min < 10) { avviso("Tra le due soglie servono almeno 10 punti", "err"); return disegna(); }
+    return salvaRC({ [k]: v });
+  }
+  salvaRC({ [k]: t.value });
+});
+const _pannelliRC = pannelli;
+pannelli = function () {
+  const P = _pannelliRC();
+  P.ricarica = { cat: "plancia", ic: "batteria", tit: "Ricarica del tablet", kw: "ricarica tablet batteria caricatore presa smart sonoff carica 20 99 percento muro", html: () => {
+    if (!completa()) return bloccoCompleta("La ricarica intelligente del tablet è inclusa nella licenza completa", "Il caricatore del tablet a muro si accende quando la batteria scende al 20% e si spegne al 99%: la batteria dura di più.");
+    if (rcDati === null) { rcDati = undefined; setTimeout(caricaRC, 0); }
+    const c = rcCfg(), d = rcDati || { batterie: [], prese: [] };
+    const opz = (l, sel, vuota, f) => `<option value="">${vuota}</option>` + l.map((x) => `<option value="${esc(x.id)}" ${x.id === sel ? "selected" : ""}>${esc(f(x))}</option>`).join("");
+    const liv = d.livello, statoP = d.presa;
+    const stato = !c.batteria || !c.presa ? "Scegli la batteria del tablet e la presa del caricatore." : `Tablet al ${liv == null || isNaN(liv) ? "—" : Math.round(liv) + "%"} · caricatore ${statoP === "on" ? "acceso" : statoP === "off" ? "spento" : "non disponibile"} · si accende al ${c.min}% e si spegne al ${c.max}%`;
+    return `<p class="mut">Il caricatore del tablet a muro resta spento finché la batteria non scende alla soglia minima, poi si accende e si spegne alla soglia massima. Serve una presa smart o un modulo (per esempio Sonoff) sull'alimentazione del caricatore, e il livello della batteria del tablet in Home Assistant (app Home Assistant o Fully Kiosk). Se il tablet smette di mandare la batteria per 30 minuti, accendo il caricatore per sicurezza e ti avviso.</p>
+    <div class="voce-imp"><div><b>Ricarica intelligente</b><small>${esc(stato)}</small></div><button class="tg ${c.attivo ? "on" : ""}" data-nx-rc-attivo aria-label="Ricarica intelligente"></button></div>
+    ${rcDati === undefined ? '<div class="dim">Cerco batterie e prese…</div>' : `
+    <label class="campo">Batteria del tablet<select data-nx-rc="batteria">${opz(d.batterie, c.batteria, d.batterie.length ? "— Scegli —" : "Nessun sensore di batteria trovato", (x) => x.nome + (isNaN(x.v) || x.v == null ? "" : " · " + Math.round(x.v) + "%"))}</select></label>
+    <label class="campo">Presa o modulo del caricatore<select data-nx-rc="presa">${opz(d.prese, c.presa, d.prese.length ? "— Scegli —" : "Nessuna presa trovata", (x) => x.nome + (x.stato === "on" ? " · accesa" : x.stato === "off" ? " · spenta" : ""))}</select></label>
+    <div class="riga" style="gap:12px"><label class="campo" style="flex:1">Accendi il caricatore al (%)<input type="number" min="5" max="90" step="1" value="${c.min}" data-nx-rc="min"></label>
+    <label class="campo" style="flex:1">Spegnilo al (%)<input type="number" min="15" max="100" step="1" value="${c.max}" data-nx-rc="max"></label></div>
+    <p class="dim" style="font-size:12px">Consiglio: per un tablet sempre a muro, spegnere all'80–90% fa durare di più la batteria.</p>`}
+    <div class="riga" style="margin-top:6px"><button class="btn pic" data-nx-rc-aggiorna>Aggiorna</button></div>`;
   } };
   return P;
 };

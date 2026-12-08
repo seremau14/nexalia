@@ -1,5 +1,9 @@
 # Novità
 
+## 1.28.0
+
+- Ricarica intelligente del tablet (licenza completa): la presa o il modulo del caricatore si accende quando la batteria del tablet scende alla soglia minima (20%) e si spegne alla massima (99%). Se il tablet smette di mandare il livello della batteria per 30 minuti, il caricatore viene acceso per sicurezza con un avviso. Impostazioni › Ricarica del tablet.
+
 ## 1.27.0
 
 - Casa 3D tutta nuova (licenza completa): vista "casa delle bambole" con pavimenti, pareti e mobili, luci che illuminano le stanze, icone dei dispositivi da toccare, temperatura, umidità e CO₂ per stanza, pannello della casa, scenari e dettagli della stanza. Viste Dall'alto, Isometrica e Per stanza, mappa del calore, foto e schermo intero. Mostra solo i dispositivi assegnati alle stanze che servono sulla mappa (luci, prese, tapparelle, clima, serrature, TV, porte, finestre e movimento). Pianta, pareti e mobili si modificano come prima con Modifica.
