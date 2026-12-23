@@ -1,5 +1,9 @@
 # Novità
 
+## 1.29.0
+
+- Card dell'antifurto (licenza completa): un'unica card con lo stato della centrale e i pulsanti Inserisci, Disinserisci, Notte e In casa (con il PIN di Nexalia o il codice della centrale) e il pulsante Allarme (allarme panico, da tenere premuto e confermare). In Sicurezza e, se la scegli, nella Home.
+
 ## 1.28.2
 
 - Correzione: la temperatura interna delle sirene e delle centrali d'allarme non viene più presa come temperatura della casa o della stanza (widget Temperatura della Home, temperatura delle stanze, Casa 3D, sezione Temperatura).

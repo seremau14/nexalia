@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.28.2";
+const VERSIONE = "1.29.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -1027,6 +1027,19 @@ async function api(req, res, p) {
     if (pinServe(b.servizio, b.id)) { const v = verificaPin(b.pin); if (!v.ok) return json(res, v, 403); }
     const dati = { entity_id: b.id }; if (b.codice) dati.code = String(b.codice);
     try { await servizio("alarm_control_panel", b.servizio, dati); } catch (e) { return json(res, { ok: false, errore: /code|codice/i.test(e.message) ? "Codice della centrale sbagliato" : e.message }, 400); }
+    return json(res, { ok: true });
+  }
+  if (p === "/api/allarme/panico" && req.method === "POST") {
+    const b = await corpo(req);
+    if (!completa()) return json(res, { ok: false, errore: "Il pulsante Allarme è nella licenza completa" }, 403);
+    const x = ha.stati[b.id];
+    if (!/^alarm_control_panel\.[a-z0-9_]+$/.test(b.id || "") || !x) return json(res, { ok: false, errore: "Centrale non trovata" }, 400);
+    try {
+      if (Number((x.attributes || {}).supported_features) & 8) await servizio("alarm_control_panel", "alarm_trigger", { entity_id: b.id });
+      else if ((x.attributes || {}).hub_id && (ha.servizi.aegis_ajax || []).includes("press_panic_button")) await servizio("aegis_ajax", "press_panic_button", { entity_id: b.id, confirm: true });
+      else return json(res, { ok: false, errore: "Questa centrale non ha il pulsante Allarme" }, 400);
+    } catch (e) { return json(res, { ok: false, errore: e.message }, 400); }
+    annota({ tipo: "avviso", icona: "sicurezza", titolo: "Allarme panico inviato dalla plancia" });
     return json(res, { ok: true });
   }
   if (p === "/api/allarme/pin" && req.method === "POST") {

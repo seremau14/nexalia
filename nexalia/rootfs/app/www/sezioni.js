@@ -1969,6 +1969,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.29.0", voci: [
+    { licenza: true, tit: "La card dell'antifurto", img: "novita/antifurto.webp", testo: "Un'unica card per l'antifurto, come nell'app della centrale: lo stato grande e colorato e i pulsanti Inserisci, Disinserisci, Notte e In casa, con il PIN di Nexalia o il codice della centrale. Il pulsante Allarme fa partire l'allarme panico: si tiene premuto 2 secondi e poi si conferma. La trovi in Sicurezza e puoi metterla anche nella Home (Impostazioni › Home › Antifurto)." },
+  ] },
   { v: "1.28.0", voci: [
     { licenza: true, tit: "Ricarica intelligente del tablet", img: "novita/ricarica.webp", testo: "Il caricatore del tablet a muro si accende quando la batteria scende al 20% e si spegne al 99% (le soglie le scegli tu): la batteria dura molto di più. Serve una presa smart o un modulo, per esempio Sonoff, sull'alimentazione del caricatore. Se il tablet smette di mandare la batteria, accendo il caricatore per sicurezza e ti avviso. Si regola in Impostazioni › Ricarica del tablet." },
   ] },
