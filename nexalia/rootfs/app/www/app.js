@@ -560,14 +560,15 @@ async function disegnaGrafico() {
 // ---------- Sicurezza
 let pin = "", pinPer = null;
 function vSicurezza() {
-  const all = Object.keys(S.stati).filter((id) => dom(id) === "alarm_control_panel");
+  const prin = completa() && typeof vCardAntifurto === "function" ? statoAntifurto().id : null; // con la licenza completa la centrale principale va nella card
+  const all = Object.keys(S.stati).filter((id) => dom(id) === "alarm_control_panel" && id !== prin);
   const ap = Object.keys(S.stati).filter((id) => eApertura(id) && visibileStanza(id));
   const per = Object.keys(S.stati).filter((id) => dom(id) === "binary_sensor" && ["smoke", "gas", "moisture", "carbon_monoxide"].includes(attr(id, "device_class")));
   const serr = Object.keys(S.stati).filter((id) => dom(id) === "lock");
   const cam = Object.keys(S.stati).filter((id) => dom(id) === "camera" && visibileStanza(id));
-  return `<div class="griglia" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr))">
-    <section class="card"><h2>Allarme</h2>${extraAntifurto()}${all.map((id) => { const v = st(id).state, cls = ["unavailable", "unknown"].includes(v) ? "" : v === "disarmed" ? "disarmed" : v === "triggered" ? "triggered" : "armed"; return `<div class="allarme-stato ${cls}" style="margin-bottom:12px">${ico("sicurezza", "l")}<div style="flex:1"><div class="dim" style="font-size:12px">${esc(nomeE(id))}</div><b>${testoAllarme(v)}</b></div></div>
-      <div class="riga" style="margin-bottom:16px">${pulsantiAllarme(id)}</div>`; }).join("") || '<div class="dim">Nessuna centrale d\'allarme in Home Assistant.</div>'}
+  return `${prin ? `<div class="nxa-posto">${vCardAntifurto()}</div>` : ""}<div class="griglia" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr))">
+    <section class="card"><h2>${prin ? (all.length ? "Altre centrali" : "Sensori di sicurezza") : "Allarme"}</h2>${prin ? "" : extraAntifurto()}${all.map((id) => { const v = st(id).state, cls = ["unavailable", "unknown"].includes(v) ? "" : v === "disarmed" ? "disarmed" : v === "triggered" ? "triggered" : "armed"; return `<div class="allarme-stato ${cls}" style="margin-bottom:12px">${ico("sicurezza", "l")}<div style="flex:1"><div class="dim" style="font-size:12px">${esc(nomeE(id))}</div><b>${testoAllarme(v)}</b></div></div>
+      <div class="riga" style="margin-bottom:16px">${pulsantiAllarme(id)}</div>`; }).join("") || (prin ? "" : '<div class="dim">Nessuna centrale d\'allarme in Home Assistant.</div>')}
       ${per.length ? `<div class="gruppo">Sensori di sicurezza</div><div class="tessere">${per.map(tessera).join("")}</div>` : ""}
       ${serr.length ? `<div class="gruppo">Serrature</div><div class="tessere">${serr.map(tessera).join("")}</div>` : ""}
     </section>
