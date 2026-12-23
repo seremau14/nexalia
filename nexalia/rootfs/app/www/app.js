@@ -961,7 +961,7 @@ document.addEventListener("input", (ev) => {
   }
   if (ev.target.id === "cercaDisp") { const q = ev.target.value.toLowerCase(); document.querySelectorAll("#listaDisp label").forEach((l) => { l.style.display = l.dataset.nome.includes(q) ? "" : "none"; }); }
 });
-document.addEventListener("focusin", (ev) => { if (ev.target.matches("input[type=text],input[type=number],input[type=time],select,input[type=range]")) inInput = true; });
+document.addEventListener("focusin", (ev) => { if (ev.target.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),select,textarea")) inInput = true; });
 document.addEventListener("focusout", () => { inInput = false; });
 document.addEventListener("pointerdown", (ev) => { if (ev.target.matches("input[type=range]")) inInput = true; });
 document.addEventListener("pointerup", () => { setTimeout(() => { if (!document.activeElement || !document.activeElement.matches("input,select")) inInput = false; }, 50); });

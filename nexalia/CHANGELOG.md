@@ -1,5 +1,9 @@
 # Novità
 
+## 1.29.4
+
+- Correzione: nei campi del PIN (e negli altri campi nascosti o di testo lungo) quello che scrivi non si cancella più quando la plancia si aggiorna.
+
 ## 1.29.3
 
 - Card dell'antifurto: con le centrali Ajax il pulsante In casa non c'è più, perché per Ajax è la stessa cosa della modalità Notte. Restano Inserisci, Disinserisci e Notte.
