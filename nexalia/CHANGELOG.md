@@ -1,5 +1,9 @@
 # Novità
 
+## 1.30.6
+
+- Finestre e Luci compatte (licenza completa): le card sono tutte allineate in una griglia regolare, una per casella e tutte della stessa altezza, anche quando una stanza ne ha più di una.
+
 ## 1.30.5
 
 - Correzione: quando Nexalia si aggiorna, le plance già aperte (tablet a muro, Echo, telefoni) si ricaricano da sole con la versione nuova, senza doverle riaprire a mano.

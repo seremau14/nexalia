@@ -1084,10 +1084,12 @@ body.chiaro .nxt-fin{background:#E6ECF2;border-color:#C9D3DE}
 body.chiaro .nxl.acc{background:radial-gradient(120% 90% at 18% 10%,rgba(255,200,90,.35),#fff 80%)}
 body.chiaro .nxl.acc .nome{color:#8A5A00}
 /* Finestre compatta: le stanze affiancate e card tapparella più piccole (licenza completa) */
-.ps-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 12px;align-items:start}
+.ps-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;align-items:stretch}
 .ps-griglia .ps-b{display:flex;flex-direction:column;min-width:0}
 .ps-griglia .gruppo{margin:0 0 6px}
-.ps-griglia .tessere{grid-template-columns:1fr;gap:8px}
+.ps-griglia .tessere{grid-template-columns:1fr;gap:8px;flex:1}
+.ps-griglia .tessere>.tess{height:100%;box-sizing:border-box}
+.ps-griglia .gruppo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tess.nxt{min-height:0;padding:10px;gap:8px}
 .tess.nxt .testa .ico{display:none}
 .tess.nxt .testa{padding-right:58px}
