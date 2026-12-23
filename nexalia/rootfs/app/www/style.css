@@ -1083,3 +1083,19 @@ body.notte .nxt-cielo,.nxt-fin.notte .nxt-cielo{background:linear-gradient(180de
 body.chiaro .nxt-fin{background:#E6ECF2;border-color:#C9D3DE}
 body.chiaro .nxl.acc{background:radial-gradient(120% 90% at 18% 10%,rgba(255,200,90,.35),#fff 80%)}
 body.chiaro .nxl.acc .nome{color:#8A5A00}
+/* Finestre compatta: le stanze affiancate e card tapparella più piccole (licenza completa) */
+.ps-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 12px;align-items:start}
+.ps-griglia .ps-b{display:flex;flex-direction:column;min-width:0}
+.ps-griglia .gruppo{margin:0 0 6px}
+.ps-griglia .tessere{grid-template-columns:1fr;gap:8px}
+.tess.nxt{min-height:0;padding:10px;gap:8px}
+.tess.nxt .testa .ico{display:none}
+.tess.nxt .testa{padding-right:58px}
+.tess.nxt .nome{font-size:13px;-webkit-line-clamp:1}
+.tess.nxt .val{font-size:12px}
+.tess.nxt .nxt-fin{height:58px;border-width:2px;border-radius:9px}
+.tess.nxt .nxt-luna{top:8px;right:12px;width:10px;height:10px}
+.tess.nxt .nxt-perc{font-size:11px;bottom:4px;right:6px}
+.tess.nxt .cursore{margin:0}
+.tess.nxt .pulsanti{gap:6px}
+.tess.nxt .pulsanti .btn{padding:6px 0;min-height:32px}

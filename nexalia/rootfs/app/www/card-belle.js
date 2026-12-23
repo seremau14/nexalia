@@ -32,7 +32,8 @@
     if (!html || !completa()) return html;
     const d = dom(id), s = st(id);
     if (d === "cover" && s && !["awning", "shade", "curtain", "gate", "garage", "door"].includes(s.attributes.device_class)) {
-      return html.replace('class="tess ', 'class="tess nxt ').replace(/(<\/div><\/div><\/div>)/, `$1${finestra(id)}`);
+      // nella card basta "Balcone cucina": che sia una tapparella si vede dal disegno
+      return html.replace('class="tess ', 'class="tess nxt ').replace(/(<div class="nome">)(?:tapparella|tapparelle|persiana|serranda)\s+(\S)/i, (m, a, c) => a + c.toUpperCase()).replace(/(<\/div><\/div><\/div>)/, `$1${finestra(id)}`);
     }
     if (d === "light" && s) {
       const on = s.state === "on", b = s.attributes.brightness;
