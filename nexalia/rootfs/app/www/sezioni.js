@@ -1969,6 +1969,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.30.0", voci: [
+    { licenza: true, tit: "Tapparelle e luci più belle", img: "novita/card-belle.webp", testo: "Ogni tapparella ora è una finestra disegnata: vedi a che altezza è e, quando la muovi, la tapparella sale o scende davvero nella card. Le luci accese si illuminano con una lampadina e un alone caldo, più forte quando la luminosità è alta." },
+  ] },
   { v: "1.29.0", voci: [
     { licenza: true, tit: "La card dell'antifurto", img: "novita/antifurto.webp", testo: "Un'unica card per l'antifurto, come nell'app della centrale: lo stato grande e colorato e i pulsanti Inserisci, Disinserisci, Notte e In casa, con il PIN di Nexalia o il codice della centrale. Il pulsante Allarme fa partire l'allarme panico: si tiene premuto 2 secondi e poi si conferma. La trovi in Sicurezza e puoi metterla anche nella Home (Impostazioni › Home › Antifurto)." },
   ] },

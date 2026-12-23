@@ -1050,3 +1050,36 @@ body.icone-piene .az-rapida .ic{width:26px;height:26px}
 @keyframes nxaGira{to{transform:rotate(360deg)}}
 .nxa-attesa .nxa-scudo{animation:nxaPulsa 1.2s infinite}
 @media (max-width:520px){.nxa-tasti:not(.tre){grid-template-columns:repeat(2,1fr)}.nxa-tasti.tre .nxa-t{font-size:12px;padding:12px 4px}.nxa-stato b{font-size:22px}.nxa-scudo{width:60px;height:60px}}
+/* card di tapparelle e luci (licenza completa) */
+.nxt-fin{position:relative;height:96px;border-radius:12px;overflow:hidden;background:#0C141E;border:3px solid #2A3A4E;box-shadow:inset 0 0 0 2px #142030}
+.nxt-vetro{position:absolute;inset:0;overflow:hidden}
+.nxt-cielo{position:absolute;inset:0;background:linear-gradient(180deg,#1E3F6E 0%,#3A6EA5 55%,#8FB8DE 100%)}
+body.notte .nxt-cielo,.nxt-fin.notte .nxt-cielo{background:linear-gradient(180deg,#0B1530,#1B2D57)}
+.nxt-luna{position:absolute;top:14px;right:18px;width:14px;height:14px;border-radius:50%;background:#FFE9A8;box-shadow:0 0 14px #FFE9A8;opacity:.85}
+.nxt-croce{position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(50% - 2px),#2A3A4E calc(50% - 2px),#2A3A4E calc(50% + 2px),transparent calc(50% + 2px)),linear-gradient(180deg,transparent calc(55% - 2px),#2A3A4E calc(55% - 2px),#2A3A4E calc(55% + 2px),transparent calc(55% + 2px))}
+.nxt-tap{position:absolute;left:0;right:0;top:0;height:100%;background:repeating-linear-gradient(180deg,#B8C2CE 0 7px,#8F9AA8 7px 8px,#A7B1BE 8px 9px);box-shadow:0 3px 6px rgba(0,0,0,.45)}
+.nxt-fondo{position:absolute;left:0;right:0;bottom:0;height:5px;background:#5D6878}
+.nxt-cassonetto{position:absolute;left:0;right:0;top:0;height:8px;background:#2A3A4E}
+.nxt-perc{position:absolute;right:8px;bottom:6px;font-size:12px;font-weight:700;color:#fff;background:rgba(11,15,20,.65);padding:2px 7px;border-radius:8px}
+.nxt-fin.sale .nxt-tap,.nxt-fin.scende .nxt-tap{animation:nxtDoghe .5s linear infinite}
+.nxt-fin.sale .nxt-perc,.nxt-fin.scende .nxt-perc{background:var(--blu);color:#0B0F14}
+@keyframes nxtDoghe{to{background-position:0 9px}}
+.nxl{transition:background .4s,border-color .4s}
+.nxl .nxl-ico{background:#1B2532}
+.nxl-svg{width:30px;height:30px;overflow:visible}
+.nxl-vetro{fill:#2A3542;stroke:#8A96A3;stroke-width:1.6}
+.nxl-filo{fill:none;stroke:#8A96A3;stroke-width:1.5;stroke-linecap:round}
+.nxl-attacco{fill:#5D6878}
+.nxl-raggi path{stroke:#FFC85A;stroke-width:2.2;stroke-linecap:round;opacity:0;transition:opacity .3s}
+.nxl.acc{background:linear-gradient(140deg,rgba(255,196,84,calc(.14 + .22 * var(--f))) 0%,rgba(255,150,40,.07) 55%,var(--card2) 100%);border-color:rgba(255,200,90,calc(.3 + .35 * var(--f)));box-shadow:0 6px 26px rgba(255,170,60,calc(.06 + .14 * var(--f)))}
+.nxl .nxl-ico{width:46px;height:46px;border-radius:50%}
+.nxl.acc .tg.on{background:#F5B53C}
+.nxl.acc .nxl-ico{background:rgba(255,200,90,.18);box-shadow:0 0 calc(10px + 22px * var(--f)) rgba(255,200,90,calc(.25 + .45 * var(--f)))}
+.nxl.acc .nxl-vetro{fill:#FFD66E;stroke:#FFE7A8}
+.nxl.acc .nxl-filo{stroke:#FF9F1A}
+.nxl.acc .nxl-raggi path{opacity:calc(.5 + .5 * var(--f));animation:nxlRaggi 2.4s ease-in-out infinite}
+@keyframes nxlRaggi{50%{opacity:.35}}
+.nxl.acc .nome{color:#FFE7A8}
+body.chiaro .nxt-fin{background:#E6ECF2;border-color:#C9D3DE}
+body.chiaro .nxl.acc{background:radial-gradient(120% 90% at 18% 10%,rgba(255,200,90,.35),#fff 80%)}
+body.chiaro .nxl.acc .nome{color:#8A5A00}

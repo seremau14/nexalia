@@ -1,5 +1,9 @@
 # Novità
 
+## 1.30.0
+
+- Card nuove per tapparelle e luci (licenza completa): la tapparella è una finestra disegnata con la tapparella che sale e scende davvero, anche mentre si muove; la luce accesa si illumina con una lampadina e un alone caldo, più intenso con la luminosità più alta.
+
 ## 1.29.5
 
 - Correzione: l'ingresso del pulsante dei relè (per esempio i Sonoff ZBMINI), che Home Assistant chiama "Apertura", non viene più scambiato per una finestra: non compare più in Finestre e non fa partire gli avvisi di finestra aperta.
