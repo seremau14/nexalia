@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.29.4";
+const VERSIONE = "1.29.5";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -531,7 +531,7 @@ function agenteCambio(id, vecchio, nuovo) {
   } else if (d === "binary_sensor" && PERICOLI[c] && s === "on") {
     const v = annota({ tipo: "avviso", icona: "allerta", titolo: "Rilevato " + PERICOLI[c] + (stanza ? " in " + stanza.toLowerCase() : ""), testo: nome(id), stanza });
     notifica("Nexalia – attenzione", v.titolo, "urgenti");
-  } else if (d === "binary_sensor" && APERTURE.includes(c) && s === "on" && !accessorio(id)) {
+  } else if (d === "binary_sensor" && APERTURE.includes(c) && s === "on" && !accessorio(id) && !ingressoRele(id)) {
     const allarme = Object.values(ha.stati).find((x) => x.entity_id.startsWith("alarm_control_panel.") && x.state.startsWith("armed"));
     if (allarme) {
       const v = annota({ tipo: "avviso", icona: "sicurezza", titolo: nome(id) + " aperta con l'allarme inserito", stanza });
@@ -556,6 +556,12 @@ function agenteCambio(id, vecchio, nuovo) {
 function piove() { return Object.values(ha.stati).some((x) => x.entity_id.startsWith("weather.") && ["rainy", "pouring", "lightning-rainy"].includes(x.state)); }
 
 // luci/interruttori di smart speaker e display (Echo Show ecc.): non sono vere luci
+// relè (es. Sonoff ZBMINI): il sensore "apertura" è l'ingresso del pulsante, non una porta o finestra
+function ingressoRele(id) {
+  const e = ha.entita.find((x) => x.id === id);
+  if (!e || !e.dispositivo || ((ha.stati[id] || {}).attributes || {}).device_class !== "opening") return false;
+  return ha.entita.some((x) => x.dispositivo === e.dispositivo && /^(switch|light)\./.test(x.id) && !x.categoria);
+}
 function accessorio(id) {
   const e = ha.entita.find((x) => x.id === id);
   if (/\b(echo|alexa)\b|non disturbare|do not disturb/i.test(nome(id) + " " + id)) return true;

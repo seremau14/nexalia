@@ -1,5 +1,9 @@
 # Novità
 
+## 1.29.5
+
+- Correzione: l'ingresso del pulsante dei relè (per esempio i Sonoff ZBMINI), che Home Assistant chiama "Apertura", non viene più scambiato per una finestra: non compare più in Finestre e non fa partire gli avvisi di finestra aperta.
+
 ## 1.29.4
 
 - Correzione: nei campi del PIN (e negli altri campi nascosti o di testo lungo) quello che scrivi non si cancella più quando la plancia si aggiorna.

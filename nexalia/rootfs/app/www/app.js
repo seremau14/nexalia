@@ -125,12 +125,13 @@ function areaEntita(id) {
 }
 // Tipo di dispositivo: le entità di telecamere e smart speaker/display (Echo Show, Nest, Sonos, telecamere Tapo…)
 // non sono luci, prese o finestre della casa (faretto della telecamera, schermo dell'Echo, copriobiettivo…).
-let ACCESSORI = null, TIPO_DISP = null, TEMP_APP = new Set();
+let ACCESSORI = null, TIPO_DISP = null, TEMP_APP = new Set(), INGRESSI_RELE = new Set();
 function calcolaAccessori() {
   const perDisp = {};
   for (const e of S.entita) if (e.dispositivo) (perDisp[e.dispositivo] = perDisp[e.dispositivo] || []).push(e.id);
   const disp = {}; for (const d of S.dispositivi) disp[d.id] = d;
-  const out = new Map(); TIPO_DISP = {}; TEMP_APP = new Set();
+  const out = new Map(); TIPO_DISP = {}; TEMP_APP = new Set(); INGRESSI_RELE = new Set();
+  const cat = {}; for (const e of S.entita) cat[e.id] = e.categoria;
   for (const [did, ids] of Object.entries(perDisp)) {
     const d = disp[did] || {};
     const testo = [d.produttore, d.modello, d.nome].join(" ");
@@ -141,11 +142,14 @@ function calcolaAccessori() {
     // sirene e centrali d'allarme: il loro sensore di temperatura è quella interna dell'apparecchio, non della stanza
     if (ids.some((x) => /^(siren|alarm_control_panel)\./.test(x)) || /siren|sirena/i.test(testo)) for (const x of ids) if (/^sensor\./.test(x)) TEMP_APP.add(x);
     if (tipo) for (const x of ids) if (/^(light|switch|binary_sensor|button)\./.test(x)) out.set(x, tipo);
+    // relè (es. Sonoff ZBMINI): il loro sensore "apertura" è l'ingresso del pulsante, non una porta o finestra
+    if (ids.some((x) => /^(switch|light)\./.test(x) && !cat[x])) for (const x of ids) if (/^binary_sensor\./.test(x) && attr(x, "device_class") === "opening") INGRESSI_RELE.add(x);
   }
   for (const id of Object.keys(S.stati)) if (!out.has(id) && /^(light|switch)\./.test(id) && /\b(echo|alexa)\b|non disturbare|do not disturb|riproduzione casuale|shuffle|repeat|ripeti/i.test(nomeE(id) + " " + id)) out.set(id, "Multimedia");
   ACCESSORI = out;
 }
 const forzato = (id) => pers(id).gruppo || "";
+const ingressoRele = (id) => { if (!ACCESSORI) calcolaAccessori(); return INGRESSI_RELE.has(id); };
 const tempApparecchio = (id) => { if (!ACCESSORI) calcolaAccessori(); return TEMP_APP.has(id) || /siren|sirena/i.test(id + " " + nomeE(id)); };
 const accessorio = (id) => { const f = forzato(id); if (f) return ["multimedia", "telecamere"].includes(f); if (!ACCESSORI) calcolaAccessori(); return ACCESSORI.has(id); };
 const gruppoAccessorio = (id) => { const f = forzato(id); if (f) return { multimedia: "Multimedia", telecamere: "Telecamere" }[f]; if (!ACCESSORI) calcolaAccessori(); return ACCESSORI.get(id); };
@@ -158,7 +162,7 @@ function ePresa(id) {
   const e = S.entita.find((x) => x.id === id), d = e && e.dispositivo && S.dispositivi.find((x) => x.id === e.dispositivo);
   return /pres[ae]|plug|socket|outlet|spina/i.test(nomeE(id) + " " + (d ? [d.modello, d.nome].join(" ") : ""));
 }
-const eApertura = (id) => dom(id) === "binary_sensor" && ["door", "window", "garage_door", "opening"].includes(attr(id, "device_class")) && !accessorio(id);
+const eApertura = (id) => dom(id) === "binary_sensor" && ["door", "window", "garage_door", "opening"].includes(attr(id, "device_class")) && !accessorio(id) && !ingressoRele(id);
 
 function visibile(id) {
   if (!st(id) || (S.cfg.nascoste || []).includes(id) || camAlexa(id)) return false;
