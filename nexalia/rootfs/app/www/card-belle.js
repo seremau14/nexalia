@@ -38,7 +38,7 @@
     if (d === "light" && s) {
       const on = s.state === "on", b = s.attributes.brightness;
       const forza = on ? (b != null ? Math.max(0.35, b / 255) : 1) : 0;
-      return html.replace('class="tess ', `class="tess nxl ${on ? "acc" : ""} `)
+      return html.replace('class="tess ', `class="tess nxl ${on ? "acc" : ""} `).replace(/(<div class="nome">)(?:luce|luci|lampada)\s+(\S)/i, (m, a, c) => a + c.toUpperCase())
         .replace(/<div class="ico">[\s\S]*?<\/div>/, `<div class="ico nxl-ico" style="--f:${forza.toFixed(2)}">${LAMPADINA}</div>`)
         .replace(/^<div class="tess /, `<div style="--f:${forza.toFixed(2)}" class="tess `);
     }

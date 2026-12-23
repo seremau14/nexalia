@@ -1,5 +1,9 @@
 # Novità
 
+## 1.30.3
+
+- Luci più compatta (licenza completa): come per le Finestre, le stanze sono affiancate e le card delle luci più piccole, così si vedono tutte in una pagina. Nel nome della card non si ripete più "Luce".
+
 ## 1.30.2
 
 - Finestre più compatta (licenza completa): le stanze sono affiancate e le card delle tapparelle sono più piccole, così si vedono tutte in una pagina. Nel nome della card non si ripete più "Tapparella".

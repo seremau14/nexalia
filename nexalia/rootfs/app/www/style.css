@@ -1099,3 +1099,10 @@ body.chiaro .nxl.acc .nome{color:#8A5A00}
 .tess.nxt .cursore{margin:0}
 .tess.nxt .pulsanti{gap:6px}
 .tess.nxt .pulsanti .btn{padding:6px 0;min-height:32px}
+/* Luci compatta (licenza completa) */
+.ps-griglia .tess.nxl{min-height:0;padding:10px;gap:6px}
+.ps-griglia .tess.nxl .nome{font-size:13px;-webkit-line-clamp:1}
+.ps-griglia .tess.nxl .val{font-size:12px}
+.ps-griglia .tess.nxl .nxl-ico{width:36px;height:36px}
+.ps-griglia .tess.nxl .nxl-svg{width:24px;height:24px}
+.ps-griglia .tess.nxl .tg{margin-top:-6px}
