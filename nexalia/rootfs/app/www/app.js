@@ -561,17 +561,17 @@ async function disegnaGrafico() {
 let pin = "", pinPer = null;
 function vSicurezza() {
   const prin = completa() && typeof vCardAntifurto === "function" ? statoAntifurto().id : null; // con la licenza completa la centrale principale va nella card
-  const all = Object.keys(S.stati).filter((id) => dom(id) === "alarm_control_panel" && id !== prin);
+  const all = Object.keys(S.stati).filter((id) => dom(id) === "alarm_control_panel" && id !== prin && !(prin && nonDisp(id))); // con la card, le altre centrali non disponibili non si mostrano
   const ap = Object.keys(S.stati).filter((id) => eApertura(id) && visibileStanza(id));
   const per = Object.keys(S.stati).filter((id) => dom(id) === "binary_sensor" && ["smoke", "gas", "moisture", "carbon_monoxide"].includes(attr(id, "device_class")));
   const serr = Object.keys(S.stati).filter((id) => dom(id) === "lock");
   const cam = Object.keys(S.stati).filter((id) => dom(id) === "camera" && visibileStanza(id));
   return `${prin ? `<div class="nxa-posto">${vCardAntifurto()}</div>` : ""}<div class="griglia" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr))">
-    <section class="card"><h2>${prin ? (all.length ? "Altre centrali" : "Sensori di sicurezza") : "Allarme"}</h2>${prin ? "" : extraAntifurto()}${all.map((id) => { const v = st(id).state, cls = ["unavailable", "unknown"].includes(v) ? "" : v === "disarmed" ? "disarmed" : v === "triggered" ? "triggered" : "armed"; return `<div class="allarme-stato ${cls}" style="margin-bottom:12px">${ico("sicurezza", "l")}<div style="flex:1"><div class="dim" style="font-size:12px">${esc(nomeE(id))}</div><b>${testoAllarme(v)}</b></div></div>
+    ${prin && !all.length && !per.length && !serr.length ? "" : `<section class="card"><h2>${prin ? (all.length ? "Altre centrali" : "Sensori e serrature") : "Allarme"}</h2>${prin ? "" : extraAntifurto()}${all.map((id) => { const v = st(id).state, cls = ["unavailable", "unknown"].includes(v) ? "" : v === "disarmed" ? "disarmed" : v === "triggered" ? "triggered" : "armed"; return `<div class="allarme-stato ${cls}" style="margin-bottom:12px">${ico("sicurezza", "l")}<div style="flex:1"><div class="dim" style="font-size:12px">${esc(nomeE(id))}</div><b>${testoAllarme(v)}</b></div></div>
       <div class="riga" style="margin-bottom:16px">${pulsantiAllarme(id)}</div>`; }).join("") || (prin ? "" : '<div class="dim">Nessuna centrale d\'allarme in Home Assistant.</div>')}
       ${per.length ? `<div class="gruppo">Sensori di sicurezza</div><div class="tessere">${per.map(tessera).join("")}</div>` : ""}
       ${serr.length ? `<div class="gruppo">Serrature</div><div class="tessere">${serr.map(tessera).join("")}</div>` : ""}
-    </section>
+    </section>`}
     <section class="card"><div class="tit"><h2>Porte e finestre</h2><span class="badge ${ap.some((id) => st(id).state === "on") ? "fuori" : "casa"}">${(() => { const n = ap.filter((id) => st(id).state === "on").length; return n === 1 ? "1 aperta" : n + " aperte"; })()}</span></div><div class="tessere">${ap.map(tessera).join("") || '<div class="dim">Nessun sensore di apertura.</div>'}</div></section>
   </div>
   ${cam.length ? `<section class="card" style="margin-top:16px"><h2>Telecamere</h2><div class="telecamere">${cam.map((id) => st(id).state === "unavailable" ? `<figure><div class="cam-off">${ico("telecamere", "l")}<span>Non disponibile</span></div><figcaption>${esc(nomeE(id))}</figcaption></figure>` : `<figure><img src="api/camera/${encodeURIComponent(id)}?t=${Math.floor(Date.now() / 10000)}" alt="${esc(nomeE(id))}" loading="lazy" onerror="this.outerHTML='<div class=cam-off>Immagine non disponibile</div>'"><figcaption>${esc(nomeE(id))}</figcaption></figure>`).join("")}</div></section>` : ""}`;

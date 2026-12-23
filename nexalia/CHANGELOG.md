@@ -1,5 +1,9 @@
 # Novità
 
+## 1.29.2
+
+- Correzione: con la card dell'antifurto, in Sicurezza non compaiono più le altre centrali non disponibili; il riquadro sotto la card si vede solo se ci sono altre centrali, sensori di sicurezza o serrature.
+
 ## 1.29.1
 
 - Correzione: la card dell'antifurto risponde subito al tocco. Il pulsante premuto gira e lo stato diventa "Inserimento in corso…" o "Disinserimento in corso…" finché la centrale non conferma; se dopo 25 secondi la centrale non ha risposto compare un avviso.
