@@ -149,6 +149,8 @@ function calcolaAccessori() {
   ACCESSORI = out;
 }
 const forzato = (id) => pers(id).gruppo || "";
+// tapparelle e tende della casa (non garage, cancelli o porte)
+const tapparelleTutte = () => Object.keys(S.stati).filter((id) => dom(id) === "cover" && visibile(id) && !accessorio(id) && !["garage", "gate", "door"].includes(attr(id, "device_class")) && !nonDisp(id));
 const ingressoRele = (id) => { if (!ACCESSORI) calcolaAccessori(); return INGRESSI_RELE.has(id); };
 const tempApparecchio = (id) => { if (!ACCESSORI) calcolaAccessori(); return TEMP_APP.has(id) || /siren|sirena/i.test(id + " " + nomeE(id)); };
 const accessorio = (id) => { const f = forzato(id); if (f) return ["multimedia", "telecamere"].includes(f); if (!ACCESSORI) calcolaAccessori(); return ACCESSORI.has(id); };
@@ -834,6 +836,7 @@ document.addEventListener("click", async (ev) => {
   if (d.lock) return chiama("lock", d.lock, { entity_id: d.id });
   if (d.media) return chiama("media_player", d.media, { entity_id: d.id });
   if (d.vac) return chiama("vacuum", d.vac, { entity_id: d.id });
+  if (d.tutteTap) { const ids = tapparelleTutte(); if (ids.length) chiama("cover", d.tutteTap, { entity_id: ids }); return; }
   if (d.gruppo === "light") { const ids = Object.keys(S.stati).filter((id) => eLuce(id) && visibile(id)); if (ids.length) chiama("homeassistant", d.v, { entity_id: ids }); return; }
   if (d.gruppo) { const ids = Object.keys(S.stati).filter((id) => dom(id) === d.gruppo && !accessorio(id) && visibile(id)); if (ids.length) chiama(d.gruppo, d.v, { entity_id: ids }); return; }
   if (d.tutteLuci) { const s = stanze().find((x) => x.id === d.tutteLuci); const ids = s.entita.filter(eLuce); return chiama("light", d.v, { entity_id: ids }); }

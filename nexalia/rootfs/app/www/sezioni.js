@@ -219,6 +219,7 @@ function vGen(id) {
   if (campi.length) h += `<div class="kpi" style="--kcols:${Math.min(campi.length, 4)};margin:0 0 14px">${campi.map(([n, e]) => cellaKpi(n, e)).join("")}</div>`;
   if (id === "irrigazione") h += vistaIrrigazione();
   if (d.gruppoLuci && ents.length) h += `<div class="riga" style="margin-bottom:14px"><button class="btn a pic" data-gruppo="light" data-v="turn_on">Accendi tutte</button><button class="btn pic" data-gruppo="light" data-v="turn_off">Spegni tutte</button></div>`;
+  if (id === "finestre" && completa() && tapparelleTutte().length) h += `<div class="riga" style="margin-bottom:14px"><button class="btn a pic" data-tutte-tap="open_cover">${ico("su", "s")} Apri tutte</button><button class="btn pic" data-tutte-tap="close_cover">${ico("giu", "s")} Chiudi tutte</button><button class="btn pic" data-tutte-tap="stop_cover">${ico("stop", "s")} Ferma</button></div>`;
   if (els.length && !["luci", "prese", "musica", "agenda"].includes(id)) h += `<div class="elementi">${els.map((el, i) => schedaElemento(id, el, i)).join("")}</div>`;
   if (d.radio) h += vistaRadio(id);
   else if (d.agenda) h += vistaAgenda(ents);

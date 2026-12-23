@@ -1,5 +1,9 @@
 # Novità
 
+## 1.30.1
+
+- Finestre (licenza completa): pulsanti Apri tutte, Chiudi tutte e Ferma per tutte le tapparelle e tende di casa insieme, come per le luci. Garage, cancelli e porte motorizzate non vengono toccati.
+
 ## 1.30.0
 
 - Card nuove per tapparelle e luci (licenza completa): la tapparella è una finestra disegnata con la tapparella che sale e scende davvero, anche mentre si muove; la luce accesa si illumina con una lampadina e un alone caldo, più intenso con la luminosità più alta.
