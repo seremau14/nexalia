@@ -1,5 +1,9 @@
 # Novità
 
+## 1.30.4
+
+- Correzione: sui tablet in verticale la barra in fondo mostrava tagliato il pulsante Home; ora i pulsanti si stringono e si vedono tutti.
+
 ## 1.30.3
 
 - Luci più compatta (licenza completa): come per le Finestre, le stanze sono affiancate e le card delle luci più piccole, così si vedono tutte in una pagina. Nel nome della card non si ripete più "Luce".

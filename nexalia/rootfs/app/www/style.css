@@ -1106,3 +1106,9 @@ body.chiaro .nxl.acc .nome{color:#8A5A00}
 .ps-griglia .tess.nxl .nxl-ico{width:36px;height:36px}
 .ps-griglia .tess.nxl .nxl-svg{width:24px;height:24px}
 .ps-griglia .tess.nxl .tg{margin-top:-6px}
+/* barra in fondo: su schermi stretti (tablet in verticale) i pulsanti si stringono e restano tutti visibili */
+@media (min-width:601px) and (max-width:1000px){
+  .barra-rapida{width:calc(100vw - 24px);justify-content:space-between}
+  .barra-rapida button{flex:1 1 0;min-width:0;padding:8px 2px 6px;font-size:9.5px;letter-spacing:0}
+  .barra-rapida button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
