@@ -1,5 +1,9 @@
 # Novità
 
+## 1.28.2
+
+- Correzione: la temperatura interna delle sirene e delle centrali d'allarme non viene più presa come temperatura della casa o della stanza (widget Temperatura della Home, temperatura delle stanze, Casa 3D, sezione Temperatura).
+
 ## 1.28.1
 
 - Correzione: Nexalia ora è visibile nella barra laterale anche agli utenti di Home Assistant che non sono amministratori (per esempio i familiari). Usano la plancia normalmente; le Impostazioni di Nexalia, la modifica della Casa 3D, la licenza e le prove degli avvisi restano solo agli amministratori.

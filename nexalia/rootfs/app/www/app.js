@@ -125,12 +125,12 @@ function areaEntita(id) {
 }
 // Tipo di dispositivo: le entità di telecamere e smart speaker/display (Echo Show, Nest, Sonos, telecamere Tapo…)
 // non sono luci, prese o finestre della casa (faretto della telecamera, schermo dell'Echo, copriobiettivo…).
-let ACCESSORI = null, TIPO_DISP = null;
+let ACCESSORI = null, TIPO_DISP = null, TEMP_APP = new Set();
 function calcolaAccessori() {
   const perDisp = {};
   for (const e of S.entita) if (e.dispositivo) (perDisp[e.dispositivo] = perDisp[e.dispositivo] || []).push(e.id);
   const disp = {}; for (const d of S.dispositivi) disp[d.id] = d;
-  const out = new Map(); TIPO_DISP = {};
+  const out = new Map(); TIPO_DISP = {}; TEMP_APP = new Set();
   for (const [did, ids] of Object.entries(perDisp)) {
     const d = disp[did] || {};
     const testo = [d.produttore, d.modello, d.nome].join(" ");
@@ -138,12 +138,15 @@ function calcolaAccessori() {
     if (/amazon|echo|alexa|google home|nest (hub|mini|audio)|sonos|homepod/i.test(testo) || ids.some((x) => /^(media_player|assist_satellite)\./.test(x))) tipo = "Multimedia";
     else if (ids.some((x) => /^camera\./.test(x))) tipo = "Telecamere";
     TIPO_DISP[did] = tipo;
+    // sirene e centrali d'allarme: il loro sensore di temperatura è quella interna dell'apparecchio, non della stanza
+    if (ids.some((x) => /^(siren|alarm_control_panel)\./.test(x)) || /siren|sirena/i.test(testo)) for (const x of ids) if (/^sensor\./.test(x)) TEMP_APP.add(x);
     if (tipo) for (const x of ids) if (/^(light|switch|binary_sensor|button)\./.test(x)) out.set(x, tipo);
   }
   for (const id of Object.keys(S.stati)) if (!out.has(id) && /^(light|switch)\./.test(id) && /\b(echo|alexa)\b|non disturbare|do not disturb|riproduzione casuale|shuffle|repeat|ripeti/i.test(nomeE(id) + " " + id)) out.set(id, "Multimedia");
   ACCESSORI = out;
 }
 const forzato = (id) => pers(id).gruppo || "";
+const tempApparecchio = (id) => { if (!ACCESSORI) calcolaAccessori(); return TEMP_APP.has(id) || /siren|sirena/i.test(id + " " + nomeE(id)); };
 const accessorio = (id) => { const f = forzato(id); if (f) return ["multimedia", "telecamere"].includes(f); if (!ACCESSORI) calcolaAccessori(); return ACCESSORI.has(id); };
 const gruppoAccessorio = (id) => { const f = forzato(id); if (f) return { multimedia: "Multimedia", telecamere: "Telecamere" }[f]; if (!ACCESSORI) calcolaAccessori(); return ACCESSORI.get(id); };
 const eLuce = (id) => { const f = forzato(id); if (f) return f === "luci" && ["light", "switch", "input_boolean"].includes(dom(id)); return dom(id) === "light" && !accessorio(id); };
@@ -169,7 +172,7 @@ function stanze() {
   return S.aree.map((a) => ({ id: a.id, nome: a.nome, entita: Object.keys(S.stati).filter((id) => areaEntita(id) === a.id && visibile(id)) })).filter((s) => s.entita.length);
 }
 function tempStanza(s) {
-  const t = s.entita.find((id) => attr(id, "device_class") === "temperature" && dom(id) === "sensor");
+  const t = s.entita.find((id) => attr(id, "device_class") === "temperature" && dom(id) === "sensor" && !tempApparecchio(id));
   if (t) return num(t);
   const c = s.entita.find((id) => dom(id) === "climate");
   return c ? attr(c, "current_temperature") : null;
