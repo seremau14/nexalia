@@ -1044,4 +1044,8 @@ body.icone-piene .az-rapida .ic{width:26px;height:26px}
 .nxa-panico.carica i{width:100%;transition:width 2s linear}
 .nxa-panico:disabled{opacity:.45;cursor:default}
 .nxa-extra:empty{display:none}
+.nxa-t.invio{border-color:var(--blu);opacity:1!important}
+.nxa-t.invio .ic{animation:nxaGira 1s linear infinite;--ic:var(--blu);color:var(--blu)}
+@keyframes nxaGira{to{transform:rotate(360deg)}}
+.nxa-attesa .nxa-scudo{animation:nxaPulsa 1.2s infinite}
 @media (max-width:520px){.nxa-tasti{grid-template-columns:repeat(2,1fr)}.nxa-stato b{font-size:22px}.nxa-scudo{width:60px;height:60px}}

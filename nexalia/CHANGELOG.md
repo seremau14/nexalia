@@ -1,5 +1,9 @@
 # Novità
 
+## 1.29.1
+
+- Correzione: la card dell'antifurto risponde subito al tocco. Il pulsante premuto gira e lo stato diventa "Inserimento in corso…" o "Disinserimento in corso…" finché la centrale non conferma; se dopo 25 secondi la centrale non ha risposto compare un avviso.
+
 ## 1.29.0
 
 - Card dell'antifurto (licenza completa): un'unica card con lo stato della centrale e i pulsanti Inserisci, Disinserisci, Notte e In casa (con il PIN di Nexalia o il codice della centrale) e il pulsante Allarme (allarme panico, da tenere premuto e confermare). In Sicurezza e, se la scegli, nella Home.

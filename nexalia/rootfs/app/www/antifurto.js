@@ -13,11 +13,28 @@
   const classe = (v) => ["unavailable", "unknown"].includes(v) ? "nd" : v === "triggered" ? "scattato" : v === "disarmed" ? "dis" : ["arming", "pending"].includes(v) ? "attesa" : v === "armed_night" ? "notte" : "ins";
   const da = (id) => { const t = new Date(st(id).last_changed); return isNaN(t) ? "" : "dalle " + t.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }); };
 
+  // comando appena inviato: la card risponde subito, poi si aggiorna quando la centrale cambia stato
+  let attesa = null;
+  const FRASE = { alarm_arm_away: "Inserimento in corso…", alarm_arm_home: "Inserimento in casa…", alarm_arm_night: "Modalità notte in corso…", alarm_disarm: "Disinserimento in corso…" };
+  function inAttesa(id) {
+    if (!attesa || attesa.id !== id) return null;
+    if (Date.now() - attesa.t > 25000 || (st(id) && st(id).last_changed !== attesa.lc)) { attesa = null; return null; }
+    return attesa;
+  }
+  function avvia(id, srv) {
+    attesa = { id, srv, t: Date.now(), lc: st(id) ? st(id).last_changed : "" };
+    aggiorna();
+    const mio = attesa; setTimeout(() => { if (attesa && attesa === mio) { attesa = null; avviso("La centrale non ha ancora risposto: controlla l'app della centrale", "err"); aggiorna(); } }, 25500);
+  }
+  function aggiorna() { document.querySelectorAll(".nxa").forEach((el) => { const n = document.createElement("div"); n.innerHTML = window.vCardAntifurto(); if (n.firstElementChild) el.replaceWith(n.firstElementChild); }); }
+  window.nxaAggiorna = aggiorna;
+
   window.vCardAntifurto = function () {
     if (!completa()) return "";
     const s = statoAntifurto(), id = s.id;
     if (!id) return `<section class="card nxa"><div class="nxa-testa"><b>Antifurto</b></div><p class="mut">Nessuna centrale d'allarme in Home Assistant.</p></section>`;
-    const v = s.scattato ? "triggered" : st(id).state, c = classe(v), nd = c === "nd";
+    const at = inAttesa(id);
+    const v = s.scattato ? "triggered" : st(id).state, c = at ? "attesa" : classe(v), nd = classe(v) === "nd";
     const f = attr(id, "supported_features");
     const ok = (modo) => modo === "disarmed" || f == null || (Number(f) & BIT[modo]);
     const cp = S.cfg.antifurto_pin || {}, conPin = !!attr(id, "code_format") || cp.attivo;
@@ -25,11 +42,11 @@
     return `<section class="card nxa nxa-${c}">
       <div class="nxa-testa"><b>Antifurto</b><small>${esc(nomeE(id))}${online ? " · " + (String(online).toUpperCase() === "ONLINE" ? "in linea" : esc(String(online).toLowerCase())) : ""}</small></div>
       <div class="nxa-stato"><div class="nxa-scudo">${ico(c === "notte" ? "luna" : c === "dis" ? "sicurezza" : "lucchetto", "l")}</div>
-        <div><b>${nd ? "Non disponibile" : v === "triggered" ? "ALLARME SCATTATO" : testoAllarme(v)}</b><small>${nd ? "La centrale non risponde" : da(id)}${conPin && !nd ? " · con PIN" : ""}</small></div></div>
+        <div><b>${at ? FRASE[at.srv] || "Invio…" : nd ? "Non disponibile" : v === "triggered" ? "ALLARME SCATTATO" : testoAllarme(v)}</b><small>${at ? "comando inviato alla centrale" : nd ? "La centrale non risponde" : da(id)}${conPin && !nd && !at ? " · con PIN" : ""}</small></div></div>
       <div class="nxa-tasti">${TASTI.map(([srv, modo, nome, ic]) => {
-        const att = !nd && v === modo;
-        const dis = nd || !ok(modo) || v === modo;
-        return `<button class="nxa-t ${att ? "on" : ""} nxa-t-${modo}" data-nxa="${srv}" data-id="${id}" ${dis ? "disabled" : ""}>${ico(ic)}<span>${nome}</span></button>`;
+        const att = !nd && !at && v === modo, inv = at && at.srv === srv;
+        const dis = nd || !!at || !ok(modo) || v === modo;
+        return `<button class="nxa-t ${att ? "on" : ""} ${inv ? "invio" : ""} nxa-t-${modo}" data-nxa="${srv}" data-id="${id}" ${dis ? "disabled" : ""}>${ico(ic)}<span>${nome}</span></button>`;
       }).join("")}</div>
       ${typeof extraAntifurto === "function" ? `<div class="nxa-extra">${extraAntifurto()}</div>` : ""}
       ${panicoPossibile(id) ? `<button class="nxa-panico" data-nxa-panico="${id}" ${nd ? "disabled" : ""}><i></i>${ico("allerta")}<span>Allarme</span><small>tieni premuto</small></button>` : ""}
@@ -40,8 +57,12 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-nxa]"); if (!b || b.disabled) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    tastierino(b.dataset.id, b.dataset.nxa);
+    const id = b.dataset.id, srv = b.dataset.nxa;
+    tastierino(id, srv);
+    if (!pinPer || pinPer.id !== id || pinPer.servizio !== srv || $("#finestra").hidden) avvia(id, srv); // nessun PIN: il comando è già partito
   }, true);
+  // col PIN: la card passa "in corso" appena confermi
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-conferma-pin]") && pinPer && pin && document.querySelector(".nxa")) { avvia(pinPer.id, pinPer.servizio); setTimeout(() => { if (!$("#finestra").hidden && attesa) { attesa = null; aggiorna(); } }, 2500); } }, true);
 
   // Allarme: tieni premuto 2 secondi, poi conferma
   let tPanico = null;
