@@ -1,5 +1,9 @@
 # Novità
 
+## 1.30.5
+
+- Correzione: quando Nexalia si aggiorna, le plance già aperte (tablet a muro, Echo, telefoni) si ricaricano da sole con la versione nuova, senza doverle riaprire a mano.
+
 ## 1.30.4
 
 - Correzione: sui tablet in verticale la barra in fondo mostrava tagliato il pulsante Home; ora i pulsanti si stringono e si vedono tutti.

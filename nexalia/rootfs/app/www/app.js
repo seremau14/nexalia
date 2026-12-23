@@ -982,6 +982,9 @@ function aggiornaStatoHa() {
 async function carica() {
   try {
     const d = await api("api/stato");
+    // Nexalia è stata aggiornata mentre la pagina era aperta (es. tablet a muro): si ricarica da sola con la versione nuova
+    if (S.versioneAvvio && d.versione && d.versione !== S.versioneAvvio) { location.reload(); return; }
+    if (!S.versioneAvvio) S.versioneAvvio = d.versione;
     S.stati = Object.fromEntries(d.ha.stati.map((s) => [s.entity_id, s]));
     S.aree = d.ha.aree; S.dispositivi = d.ha.dispositivi; S.entita = d.ha.entita; ACCESSORI = null; S.haConfig = d.ha.config; S.servizi = d.ha.servizi;
     if (d.meteo_allerte) S.meteoAllerte = d.meteo_allerte;
@@ -1003,7 +1006,7 @@ function ascolta() {
   es.addEventListener("ricarica", () => carica());
   es.addEventListener("aggiornamento", (e) => { S.aggiornamento = JSON.parse(e.data); ridisegna(); });
   es.addEventListener("campanello", (e) => { try { window.nxCampanello && window.nxCampanello(JSON.parse(e.data)); } catch (er) {} });
-  es.onopen = () => { S.sseAperto = Date.now(); if (!S.collegato && S.cfg) carica(); };
+  es.onopen = () => { const giaAperto = S.sseVisto; S.sseVisto = true; S.sseAperto = Date.now(); if ((!S.collegato || giaAperto) && S.cfg) carica(); };
   es.onerror = () => { S.sseAperto = 0; S.collegato = false; aggiornaStatoHa(); };
 }
 // riserva: alcuni browser integrati (tablet, Echo con LineageOS, app che mostrano la plancia) bloccano il collegamento
@@ -1012,6 +1015,7 @@ setInterval(async () => {
   if (S.sseAperto || !S.cfg || document.hidden) return;
   try {
     const d = await api("api/stato");
+    if (S.versioneAvvio && d.versione && d.versione !== S.versioneAvvio) { location.reload(); return; }
     S.stati = Object.fromEntries(d.ha.stati.map((s) => [s.entity_id, s]));
     S.diario = d.diario; S.collegato = d.collegato; S.aggiornamento = d.aggiornamento;
     try { S.richieste = (await api("api/richieste")).richieste; } catch (e) {}
