@@ -1,5 +1,9 @@
 # Novità
 
+## 1.29.3
+
+- Card dell'antifurto: con le centrali Ajax il pulsante In casa non c'è più, perché per Ajax è la stessa cosa della modalità Notte. Restano Inserisci, Disinserisci e Notte.
+
 ## 1.29.2
 
 - Correzione: con la card dell'antifurto, in Sicurezza non compaiono più le altre centrali non disponibili; il riquadro sotto la card si vede solo se ci sono altre centrali, sensori di sicurezza o serrature.

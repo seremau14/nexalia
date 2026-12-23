@@ -1028,6 +1028,7 @@ body.icone-piene .az-rapida .ic{width:26px;height:26px}
 .nxa-scattato .nxa-scudo{animation:nxaPulsa 1s infinite}
 @keyframes nxaPulsa{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--c) 25%,transparent),0 0 40px var(--c)}}
 .nxa-tasti{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.nxa-tasti.tre{grid-template-columns:repeat(3,1fr)}
 .nxa-t{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:18px;border:1px solid var(--line2);background:var(--card2);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:transform .12s,background .2s}
 .nxa-t .ic{width:30px;height:30px;padding:12px;box-sizing:content-box;border-radius:50%;background:rgba(255,255,255,.05)}
 .nxa-t:not(:disabled):active{transform:scale(.96)}
@@ -1048,4 +1049,4 @@ body.icone-piene .az-rapida .ic{width:26px;height:26px}
 .nxa-t.invio .ic{animation:nxaGira 1s linear infinite;--ic:var(--blu);color:var(--blu)}
 @keyframes nxaGira{to{transform:rotate(360deg)}}
 .nxa-attesa .nxa-scudo{animation:nxaPulsa 1.2s infinite}
-@media (max-width:520px){.nxa-tasti{grid-template-columns:repeat(2,1fr)}.nxa-stato b{font-size:22px}.nxa-scudo{width:60px;height:60px}}
+@media (max-width:520px){.nxa-tasti:not(.tre){grid-template-columns:repeat(2,1fr)}.nxa-tasti.tre .nxa-t{font-size:12px;padding:12px 4px}.nxa-stato b{font-size:22px}.nxa-scudo{width:60px;height:60px}}
