@@ -580,7 +580,7 @@ function vSicurezza() {
   const all = Object.keys(S.stati).filter((id) => dom(id) === "alarm_control_panel" && id !== prin && !(prin && nonDisp(id))); // con la card, le altre centrali non disponibili non si mostrano
   const ap = Object.keys(S.stati).filter((id) => eApertura(id) && visibileStanza(id));
   const per = Object.keys(S.stati).filter((id) => dom(id) === "binary_sensor" && ["smoke", "gas", "moisture", "carbon_monoxide"].includes(attr(id, "device_class")));
-  const serr = Object.keys(S.stati).filter((id) => dom(id) === "lock");
+  const serr = Object.keys(S.stati).filter((id) => dom(id) === "lock" && !eElettro(id));
   const cam = Object.keys(S.stati).filter((id) => dom(id) === "camera" && visibileStanza(id));
   return `${prin ? `<div class="nxa-posto">${vCardAntifurto()}</div>` : ""}<div class="griglia" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr))">
     ${prin && !all.length && !per.length && !serr.length ? "" : `<section class="card"><h2>${prin ? (all.length ? "Altre centrali" : "Sensori e serrature") : "Allarme"}</h2>${prin ? "" : extraAntifurto()}${all.map((id) => { const v = st(id).state, cls = ["unavailable", "unknown"].includes(v) ? "" : v === "disarmed" ? "disarmed" : v === "triggered" ? "triggered" : "armed"; return `<div class="allarme-stato ${cls}" style="margin-bottom:12px">${ico("sicurezza", "l")}<div style="flex:1"><div class="dim" style="font-size:12px">${esc(nomeE(id))}</div><b>${testoAllarme(v)}</b></div></div>

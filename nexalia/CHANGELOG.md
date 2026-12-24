@@ -1,5 +1,8 @@
 # Novità
 
+## 1.32.3
+- Correzione: i comandi degli elettrodomestici (per esempio «apri porta» della lavastoviglie o il blocco bambini della presa della lavatrice) non compaiono più in «Apri porte e cancelli» e tra le serrature.
+
 ## 1.32.2
 - Correzione: dopo un riavvio di Home Assistant la plancia aperta (per esempio sul tablet a muro) poteva restare ferma su dati vecchi. Ora, se non riesce a collegarsi per circa un minuto, si ricarica da sola.
 

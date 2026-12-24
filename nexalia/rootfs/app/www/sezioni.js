@@ -126,7 +126,7 @@ const SEZ_GEN = {
   // ---- Sicurezza
   varchi: { cat: "sicurezza", nome: "Varchi", ic: "porte", auto: (id) => eApertura(id), perStanza: true },
   presenza: { cat: "sicurezza", nome: "Presenza", ic: "movimento", auto: (id) => dom(id) === "binary_sensor" && ["motion", "occupancy", "presence"].includes(dc(id)) && !accessorio(id), perStanza: true },
-  apri_porte: { cat: "sicurezza", nome: "Apri porte e cancelli", ic: "cancello", auto: (id) => dom(id) === "lock" || (dom(id) === "cover" && ["gate", "garage", "door"].includes(dc(id))) || (["button", "switch", "script"].includes(dom(id)) && /cancell[oi]|\bgate\b|portone|garage|apriport|apri.?porta|serratura|basculante|pedonale/.test(testoE(id))),
+  apri_porte: { cat: "sicurezza", nome: "Apri porte e cancelli", ic: "cancello", auto: (id) => !eElettro(id) && (dom(id) === "lock" || (dom(id) === "cover" && ["gate", "garage", "door"].includes(dc(id))) || (["button", "switch", "script"].includes(dom(id)) && /cancell[oi]|\bgate\b|portone|garage|apriport|apri.?porta|serratura|basculante|pedonale/.test(testoE(id)))),
     opzioni: [["conferma", "Chiedi conferma prima di aprire", "c", "Spenta, si apre al primo tocco"]],
     elementi: { nome: "apertura", campi: [E("entita", "Cosa si comanda (serratura, cancello, pulsante, script)", "comando"), E("stato", "Sensore aperto/chiuso (facoltativo)", "binario")] }, apertura: true },
   citofono: { cat: "sicurezza", nome: "Citofono e posta", ic: "campanello", auto: (id) => /citofon|doorbell|campanell|intercom|videocitofono|posta|mailbox|cassetta/.test(testoE(id)) && dom(id) !== "update",
