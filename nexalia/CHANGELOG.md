@@ -1,5 +1,8 @@
 # Novità
 
+## 1.31.7
+- Correzione: su tablet in verticale le card di Luci e Finestre erano strette a metà colonna, con il nome tagliato e coperto dalle icone. Ora occupano tutta la larghezza, il nome si legge per intero e stella e occhio stanno in basso.
+
 ## 1.31.6
 - Elettrodomestici (licenza completa): nelle card di frigorifero e congelatore si imposta la temperatura con − e +.
 
