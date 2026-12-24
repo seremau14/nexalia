@@ -1,5 +1,8 @@
 # Novità
 
+## 1.32.0
+- Elettrodomestici (licenza completa): card animata per lavatrice e asciugatrice collegate a una presa smart. Mentre lava il cestello gira con i panni, l'acqua ondeggia, salgono le bolle e la macchina vibra; in centrifuga gira più veloce. Mostra la fase (scalda l'acqua, lava, centrifuga), da quanto è in funzione e il consumo. Quando ha finito arriva l'avviso «La lavatrice ha finito».
+
 ## 1.31.7
 - Correzione: su tablet in verticale le card di Luci e Finestre erano strette a metà colonna, con il nome tagliato e coperto dalle icone. Ora occupano tutta la larghezza, il nome si legge per intero e stella e occhio stanno in basso.
 

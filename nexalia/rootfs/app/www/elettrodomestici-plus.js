@@ -114,7 +114,7 @@
     const tasti = corre
       ? (el.ferma && st(el.ferma) ? [`<button class="btn r" data-nxw-ferma="${i}">${ico("stop", "s")}Ferma</button>`] : [])
       : (el.avvia && st(el.avvia) ? preferiti(el).map((p) => `<button class="btn" data-nxw-avvia="${i}" data-prog="${esc(p)}">${ico("play", "s")}${esc(nomeProg(p))}</button>`) : []);
-    return heroLavaggio(el) + (tasti.length ? `<div class="nxw-tasti" style="--n:${tasti.length}">${tasti.join("")}</div>` : "");
+    return (el.tipo === "lavatrice" || el.tipo === "asciugatrice" ? heroLavatrice(el) : heroLavaggio(el)) + (tasti.length ? `<div class="nxw-tasti" style="--n:${tasti.length}">${tasti.join("")}</div>` : "");
   }
 
   // ---------------------------------------------------------------- disegni animati
@@ -174,12 +174,42 @@
     </div>`;
   }
 
+  // ---------------------------------------------------------------- lavatrice / asciugatrice animata
+  let LAVAGGI = {}, lavT = 0;
+  async function caricaLavaggi() { lavT = Date.now(); try { const d = await api("api/lavaggi"); if (d.ok) { LAVAGGI = d.lavaggi || {}; ridisegna && ridisegna(); } } catch (e) {} }
+  function faseLavatrice(el, w) {
+    if (el.tipo === "asciugatrice") return w > 600 ? "Asciuga" : "Gira";
+    if (w > 900) return "Scalda l'acqua";
+    if (w > 250) return "Centrifuga";
+    return "Lava";
+  }
+  function heroLavatrice(el) {
+    if (Date.now() - lavT > 60000) setTimeout(caricaLavaggi, 0);
+    const corre = inCorso(el), w = numE(el.potenza), fase = corre ? faseLavatrice(el, w || 0) : "";
+    const l = LAVAGGI[el.potenza], da = corre && l && l.inizio ? Math.round((Date.now() - l.inizio) / 60000) : null;
+    const dur = da == null ? "" : da >= 60 ? Math.floor(da / 60) + " h " + (da % 60) + " min" : da + " min";
+    const vel = fase === "Centrifuga" ? "veloce" : fase === "Scalda l'acqua" ? "piano" : "";
+    const bolle = Array.from({ length: 7 }, (_, k) => `<b style="left:${15 + k * 11}%;animation-delay:${(k * 0.6) % 3}s;width:${4 + (k % 3) * 3}px;height:${4 + (k % 3) * 3}px"></b>`).join("");
+    return `<div class="nxm ${corre ? "corre" : ""} ${vel}">
+      <div class="nxm-macchina">
+        <div class="nxm-pannello"><span class="nxm-led"></span><i></i><i></i><span class="nxm-manopola"></span></div>
+        <div class="nxm-oblo"><div class="nxm-vetro"><div class="nxm-acqua"></div><div class="nxm-cesto"><i class="c1"></i><i class="c2"></i><i class="c3"></i></div><div class="nxm-bolle">${bolle}</div><div class="nxm-riflesso"></div></div></div>
+      </div>
+      <div class="nxd-info">
+        <small>${corre ? esc(fase) : "Ferma"}</small>
+        <b>${corre ? (el.tipo === "asciugatrice" ? "Sta asciugando" : "Sta lavando") : "Pronta"}</b>
+        <span>${corre ? (dur ? "In funzione da " + dur : "Appena partita") + (w != null ? " · " + Math.round(w) + " W" : "") : "Ti avviso io quando ha finito"}</span>
+        ${corre ? `<div class="nxd-barra indef"><i style="width:35%"></i></div>` : ""}
+      </div>
+    </div>`;
+  }
+
   const _scheda = schedaElemento;
   schedaElemento = function (id, el, i) {
     if (id !== "elettrodomestici") return _scheda(id, el, i);
     const base = { ...el }; for (const k of CHIAVI) delete base[k];
     if (!completa()) return _scheda(id, base, i);
-    const lavaggio = (el.avvia || el.programma_sel) && ["lavatrice", "lavastoviglie", "asciugatrice", "generico", "", undefined].includes(el.tipo);
+    const lavaggio = ((el.avvia || el.programma_sel) && ["lavatrice", "lavastoviglie", "asciugatrice", "generico", "", undefined].includes(el.tipo)) || (["lavatrice", "asciugatrice", "lavastoviglie"].includes(el.tipo) && el.potenza && st(el.potenza));
     const freddo = ["frigo", "congelatore"].includes(el.tipo) && el.stato && st(el.stato);
     if (lavaggio) { delete base.stato; delete base.fine; delete base.interruttore; }
     if (freddo) delete base.stato;

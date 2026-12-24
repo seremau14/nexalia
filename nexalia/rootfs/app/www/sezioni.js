@@ -1972,6 +1972,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.32.0", voci: [
+    { licenza: true, tit: "La lavatrice che gira", img: "novita/elettrodomestici.webp", testo: "Collega la lavatrice a una presa smart che misura il consumo: in Elettrodomestici vedi il cestello che gira con i panni, la fase del lavaggio e da quanto è in funzione. Quando ha finito ti arriva l'avviso." },
+  ] },
   { v: "1.31.0", voci: [
     { licenza: true, tit: "Frigo e lavastoviglie come nell'app", img: "novita/elettrodomestici.webp", testo: "Frigorifero e congelatore mostrano quante volte si apre la porta, per quanto resta aperta e il grafico della settimana. Lavatrice e lavastoviglie mostrano il programma in corso con l'ora di fine e al massimo 4 comandi: i programmi preferiti da avviare oppure Ferma. Si impostano in Impostazioni › Elettrodomestici." },
   ] },

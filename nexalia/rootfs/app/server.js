@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.31.7";
+const VERSIONE = "1.32.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -1169,6 +1169,12 @@ async function api(req, res, p) {
     const b = await corpo(req); const x = sezX("notifiche").extra || {};
     await diQualcosa(String(b.testo || "Prova di Nexalia").slice(0, 300), (b.echi && b.echi.length) ? b.echi : x.echi, x.modo);
     return json(res, { ok: true });
+  }
+  if (p === "/api/lavaggi" && req.method === "GET") {
+    // da quando lavatrice, lavastoviglie e asciugatrice sono in funzione (per le card animate)
+    if (!completa()) return json(res, { ok: false }, 403);
+    const out = {}; for (const [id, s] of Object.entries(LAVAGGI)) out[id] = { acceso: !!s.acceso, inizio: s.acceso ? s.inizio : (s.sopraDa || 0) };
+    return json(res, { ok: true, lavaggi: out });
   }
   if (p === "/api/aperture" && req.method === "GET") {
     // statistiche di apertura di una porta (frigo, congelatore…): intervalli in cui è rimasta aperta
