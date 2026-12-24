@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.30.6";
+const VERSIONE = "1.31.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -1159,6 +1159,21 @@ async function api(req, res, p) {
     const b = await corpo(req); const x = sezX("notifiche").extra || {};
     await diQualcosa(String(b.testo || "Prova di Nexalia").slice(0, 300), (b.echi && b.echi.length) ? b.echi : x.echi, x.modo);
     return json(res, { ok: true });
+  }
+  if (p === "/api/aperture" && req.method === "GET") {
+    // statistiche di apertura di una porta (frigo, congelatore…): intervalli in cui è rimasta aperta
+    if (!completa()) return json(res, { ok: false, errore: "Licenza completa" }, 403);
+    const u = new URL(req.url, "http://x"); const id = u.searchParams.get("id"); const giorni = Math.min(31, Math.max(1, Number(u.searchParams.get("giorni") || 7)));
+    if (!/^binary_sensor\.[a-z0-9_]+$/.test(id || "")) return json(res, { ok: false }, 400);
+    const inizio = new Date(); inizio.setHours(0, 0, 0, 0); inizio.setDate(inizio.getDate() - (giorni - 1));
+    try {
+      const d = await haRest("GET", `/api/history/period/${encodeURIComponent(inizio.toISOString())}?filter_entity_id=${id}&minimal_response&no_attributes`);
+      const pt = (d[0] || []).map((x) => [new Date(x.last_changed || x.lu * 1000).getTime(), x.state !== undefined ? x.state : x.s]);
+      const intervalli = []; let aperta = null;
+      for (const [t, s] of pt) { if (s === "on" && aperta == null) aperta = Math.max(t, inizio.getTime()); else if (s !== "on" && aperta != null) { intervalli.push([aperta, t]); aperta = null; } }
+      if (aperta != null) intervalli.push([aperta, null]);
+      return json(res, { ok: true, da: inizio.getTime(), dal: pt.length ? pt[0][0] : null, intervalli });
+    } catch (e) { return json(res, { ok: false, errore: e.message }); }
   }
   if (p === "/api/storico" && req.method === "GET") {
     const u = new URL(req.url, "http://x"); const id = u.searchParams.get("id"); const ore = Math.min(24 * 31, Number(u.searchParams.get("ore") || 24));

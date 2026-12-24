@@ -1970,6 +1970,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.31.0", voci: [
+    { licenza: true, tit: "Frigo e lavastoviglie come nell'app", img: "novita/elettrodomestici.webp", testo: "Frigorifero e congelatore mostrano quante volte si apre la porta, per quanto resta aperta e il grafico della settimana. Lavatrice e lavastoviglie mostrano il programma in corso con l'ora di fine e al massimo 4 comandi: i programmi preferiti da avviare oppure Ferma. Si impostano in Impostazioni › Elettrodomestici." },
+  ] },
   { v: "1.30.0", voci: [
     { licenza: true, tit: "Tapparelle e luci più belle", img: "novita/card-belle.webp", testo: "Ogni tapparella ora è una finestra disegnata: vedi a che altezza è e, quando la muovi, la tapparella sale o scende davvero nella card. Le luci accese si illuminano con una lampadina e un alone caldo, più forte quando la luminosità è alta." },
   ] },
