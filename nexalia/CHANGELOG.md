@@ -1,5 +1,8 @@
 # Novità
 
+## 1.31.1
+- Statistiche della porta del frigo: i giorni prima che il sensore esistesse non vengono più contati come «0 aperture».
+
 ## 1.31.0
 - Elettrodomestici (licenza completa): per frigorifero e congelatore, statistiche di apertura della porta come nell'app del produttore: aperture di oggi, tempo a porta aperta, apertura più lunga, ultima apertura e grafico degli ultimi 7 giorni. Avviso in rosso se la porta è rimasta aperta.
 - Elettrodomestici (licenza completa): lavatrice, lavastoviglie e asciugatrice mostrano il programma in corso con il tempo rimanente e l'ora di fine, e al massimo 4 comandi essenziali: i programmi rapidi da avviare oppure Ferma mentre lava.

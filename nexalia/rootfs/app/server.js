@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.31.0";
+const VERSIONE = "1.31.1";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -1172,7 +1172,10 @@ async function api(req, res, p) {
       const intervalli = []; let aperta = null;
       for (const [t, s] of pt) { if (s === "on" && aperta == null) aperta = Math.max(t, inizio.getTime()); else if (s !== "on" && aperta != null) { intervalli.push([aperta, t]); aperta = null; } }
       if (aperta != null) intervalli.push([aperta, null]);
-      return json(res, { ok: true, da: inizio.getTime(), dal: pt.length ? pt[0][0] : null, intervalli });
+      // da quando esiste il sensore: i giorni prima non hanno dati (non sono "zero aperture")
+      let dal = pt.length ? pt[0][0] : null;
+      try { const r = await wsChiama({ type: "config/entity_registry/get", entity_id: id }); if (r && r.created_at) dal = Math.max(dal || 0, r.created_at * 1000); } catch (e) {}
+      return json(res, { ok: true, da: inizio.getTime(), dal, intervalli });
     } catch (e) { return json(res, { ok: false, errore: e.message }); }
   }
   if (p === "/api/storico" && req.method === "GET") {
