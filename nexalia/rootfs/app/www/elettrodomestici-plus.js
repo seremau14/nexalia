@@ -7,6 +7,7 @@
   const campi = SEZ_GEN.elettrodomestici.elementi.campi;
   const NUOVI = [
     E("porta", "Sensore della porta (statistiche delle aperture)", "binario", "Frigorifero e congelatore: aperture al giorno e tempo a porta aperta"),
+    E("regola", "Temperatura da impostare", "qualsiasi", "Frigorifero e congelatore: termostato (climate) o numero della temperatura desiderata"),
     E("programma_sel", "Scelta del programma", "qualsiasi", "La tendina «programma» dell'elettrodomestico (select)"),
     E("avvia", "Avvia il programma", "comando", "Pulsante o interruttore che fa partire il lavaggio"),
     E("ferma", "Ferma il programma", "comando"),
@@ -15,7 +16,7 @@
   ];
   const posto = campi.findIndex((c) => c[0] === "potenza");
   for (const c of NUOVI.reverse()) if (!campi.some((x) => x[0] === c[0])) campi.splice(posto, 0, c);
-  const CHIAVI = ["porta", "programma_sel", "avvia", "ferma", "preferiti", "durata"];
+  const CHIAVI = ["regola", "porta", "programma_sel", "avvia", "ferma", "preferiti", "durata"];
 
   const cache = {}; // id -> { t, lc, dati, carico }
   const GG = ["D", "L", "M", "M", "G", "V", "S"];
@@ -118,7 +119,20 @@
 
   // ---------------------------------------------------------------- disegni animati
   const num = (id) => { const s = id && st(id); const n = s ? parseFloat(s.state) : NaN; return isNaN(n) ? null : n; };
-  function heroFreddo(el) {
+  const impostata = (el) => { const s = el.regola && st(el.regola); if (!s) return null; const v = dom(el.regola) === "climate" ? s.attributes.temperature : parseFloat(s.state); return v == null || isNaN(v) ? null : Number(v); };
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-nxf-t]"); if (!b) return;
+    const [i, d] = b.dataset.nxfT.split("|"); const el = elementiDi("elettrodomestici")[Number(i)]; if (!el || !el.regola) return;
+    const s = st(el.regola), cl = dom(el.regola) === "climate";
+    const passo = Number(cl ? s.attributes.target_temp_step : s.attributes.step) || 1;
+    const min = Number(cl ? s.attributes.min_temp : s.attributes.min), max = Number(cl ? s.attributes.max_temp : s.attributes.max);
+    let v = (impostata(el) || 0) + Number(d) * passo; if (!isNaN(min)) v = Math.max(min, v); if (!isNaN(max)) v = Math.min(max, v);
+    v = Math.round(v * 10) / 10;
+    const span = b.parentElement.querySelector("span"); if (span) span.innerHTML = `<small>Impostata</small>${v.toLocaleString("it-IT")}°`;
+    clearTimeout(b.parentElement._t);
+    b.parentElement._t = setTimeout(() => { avviso((el.nome || "") + " impostato a " + v.toLocaleString("it-IT") + "°"); cl ? chiama("climate", "set_temperature", { entity_id: el.regola, temperature: v }) : chiama(dom(el.regola), "set_value", { entity_id: el.regola, value: v }); }, 900);
+  });
+  function heroFreddo(el, i) {
     const t = num(el.stato), gelo = el.tipo === "congelatore";
     const aperta = el.porta && st(el.porta) && st(el.porta).state === "on";
     const fiocchi = gelo ? Array.from({ length: 14 }, (_, k) => `<i style="left:${(k * 37) % 100}%;animation-delay:${(k * 0.53) % 6}s;animation-duration:${5 + (k % 4)}s;font-size:${8 + (k % 3) * 4}px">❄</i>`).join("") : Array.from({ length: 6 }, (_, k) => `<i style="left:${10 + k * 15}%;animation-delay:${k * 0.9}s"></i>`).join("");
@@ -131,6 +145,7 @@
         <g class="nxf-porta"><rect x="6" y="4" width="68" height="112" rx="9"/><rect class="nxf-maniglia" x="62" y="${gelo ? 50 : 24}" width="4" height="22" rx="2"/>${gelo ? "" : '<path class="nxf-riga" d="M10 86h60"/>'}</g>
       </svg>
       <div class="nxf-dati"><b>${t != null ? (Math.round(t * 10) / 10).toLocaleString("it-IT") + "°" : "—"}</b><small>${aperta ? "Porta aperta!" : gelo ? "Congelatore" : "Frigorifero"}</small>
+        ${impostata(el) != null ? `<div class="nxf-regola"><button class="btn pic" data-nxf-t="${i}|-1" aria-label="Più freddo">−</button><span><small>Impostata</small>${(Math.round(impostata(el) * 10) / 10).toLocaleString("it-IT")}°</span><button class="btn pic" data-nxf-t="${i}|1" aria-label="Più caldo">+</button></div>` : ""}
         <div class="nxf-term"><i style="width:${t == null ? 0 : gelo ? Math.min(100, Math.max(8, (-t - 10) / 14 * 100)) : Math.min(100, Math.max(8, (12 - t) / 12 * 100))}%"></i></div></div>
     </div>`;
   }
@@ -170,7 +185,7 @@
     if (freddo) delete base.stato;
     let html = _scheda(id, base, i);
     let blocco = "";
-    if (freddo) blocco += heroFreddo(el);
+    if (freddo) blocco += heroFreddo(el, i);
     if (lavaggio) blocco += pannelloLavaggio(el, i);
     if (el.porta && st(el.porta)) {
       const c = cache[el.porta], lc = st(el.porta).last_changed;

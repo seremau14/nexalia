@@ -1,5 +1,8 @@
 # Novità
 
+## 1.31.6
+- Elettrodomestici (licenza completa): nelle card di frigorifero e congelatore si imposta la temperatura con − e +.
+
 ## 1.31.5
 - Correzione: frigoriferi e congelatori non compaiono più in Clima, nel riquadro Clima della home, nella Casa 3D e nella temperatura delle stanze. Restano solo termostati e condizionatori.
 
