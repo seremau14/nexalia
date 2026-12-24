@@ -125,6 +125,7 @@ function areaEntita(id) {
 }
 // Tipo di dispositivo: le entità di telecamere e smart speaker/display (Echo Show, Nest, Sonos, telecamere Tapo…)
 // non sono luci, prese o finestre della casa (faretto della telecamera, schermo dell'Echo, copriobiettivo…).
+const APP_RE = /frigo|fridge|congelat|freezer|lavastovigl|dishwasher|lavatric|washer|washing|asciugatric|dryer|forno|oven|\b(haier|candy|hoover|hon)\b/i;
 let ACCESSORI = null, TIPO_DISP = null, TEMP_APP = new Set(), INGRESSI_RELE = new Set();
 function calcolaAccessori() {
   const perDisp = {};
@@ -132,6 +133,7 @@ function calcolaAccessori() {
   const disp = {}; for (const d of S.dispositivi) disp[d.id] = d;
   const out = new Map(); TIPO_DISP = {}; TEMP_APP = new Set(); INGRESSI_RELE = new Set();
   const cat = {}; for (const e of S.entita) cat[e.id] = e.categoria;
+  const usateElettro = new Set(); for (const el of (((S.cfg || {}).sez_gen || {}).elettrodomestici || {}).elementi || []) for (const v of Object.values(el)) if (typeof v === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(v)) usateElettro.add(v);
   for (const [did, ids] of Object.entries(perDisp)) {
     const d = disp[did] || {};
     const testo = [d.produttore, d.modello, d.nome].join(" ");
@@ -144,6 +146,8 @@ function calcolaAccessori() {
     if (tipo) for (const x of ids) if (/^(light|switch|binary_sensor|button)\./.test(x)) out.set(x, tipo);
     // relè (es. Sonoff ZBMINI): il loro sensore "apertura" è l'ingresso del pulsante, non una porta o finestra
     if (ids.some((x) => /^(switch|light)\./.test(x) && !cat[x])) for (const x of ids) if (/^binary_sensor\./.test(x) && attr(x, "device_class") === "opening") INGRESSI_RELE.add(x);
+    // elettrodomestici (frigo, lavastoviglie, lavatrice…): la loro porta non è una porta di casa
+    if (APP_RE.test(testo + " " + ids.join(" ")) || ids.some((x) => usateElettro.has(x))) for (const x of ids) if (/^binary_sensor\./.test(x) && ["door", "window", "opening", "garage_door"].includes(attr(x, "device_class"))) INGRESSI_RELE.add(x);
   }
   for (const id of Object.keys(S.stati)) if (!out.has(id) && /^(light|switch)\./.test(id) && /\b(echo|alexa)\b|non disturbare|do not disturb|riproduzione casuale|shuffle|repeat|ripeti/i.test(nomeE(id) + " " + id)) out.set(id, "Multimedia");
   ACCESSORI = out;

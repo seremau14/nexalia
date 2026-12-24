@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.31.2";
+const VERSIONE = "1.31.3";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -557,10 +557,20 @@ function piove() { return Object.values(ha.stati).some((x) => x.entity_id.starts
 
 // luci/interruttori di smart speaker e display (Echo Show ecc.): non sono vere luci
 // relè (es. Sonoff ZBMINI): il sensore "apertura" è l'ingresso del pulsante, non una porta o finestra
+// elettrodomestici (frigo, lavastoviglie…): la loro porta non è una porta di casa
+const APP_RE = /frigo|fridge|congelat|freezer|lavastovigl|dishwasher|lavatric|washer|washing|asciugatric|dryer|forno|oven|\b(haier|candy|hoover|hon)\b/i;
 function ingressoRele(id) {
   const e = ha.entita.find((x) => x.id === id);
-  if (!e || !e.dispositivo || ((ha.stati[id] || {}).attributes || {}).device_class !== "opening") return false;
-  return ha.entita.some((x) => x.dispositivo === e.dispositivo && /^(switch|light)\./.test(x.id) && !x.categoria);
+  if (!e || !e.dispositivo) return false;
+  const dc = ((ha.stati[id] || {}).attributes || {}).device_class;
+  const fratelli = ha.entita.filter((x) => x.dispositivo === e.dispositivo);
+  if (["door", "window", "opening", "garage_door"].includes(dc)) {
+    const d = ha.dispositivi.find((x) => x.id === e.dispositivo) || {};
+    const usate = new Set(); for (const el of (((config.sez_gen || {}).elettrodomestici || {}).elementi || [])) for (const v of Object.values(el)) if (typeof v === "string") usate.add(v);
+    if (APP_RE.test([d.produttore, d.modello, d.nome, ...fratelli.map((x) => x.id)].join(" ")) || fratelli.some((x) => usate.has(x.id))) return true;
+  }
+  if (dc !== "opening") return false;
+  return fratelli.some((x) => /^(switch|light)\./.test(x.id) && !x.categoria);
 }
 function accessorio(id) {
   const e = ha.entita.find((x) => x.id === id);

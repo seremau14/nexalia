@@ -209,6 +209,8 @@ function statoPiscina(el) {
 function vGen(id) {
   const m = miaSez(id), d = SEZ_GEN[id] || { nome: m.nome, ic: m.icona || "stella" }, c = cfgGen(id);
   const usate = SEZ_GEN[id] ? entitaNegliElementi(id) : new Set();
+  // elettrodomestici: le altre entità dei dispositivi già messi in una scheda non si ripetono sotto
+  if (id === "elettrodomestici" && usate.size) { const dd = new Set(S.entita.filter((e) => usate.has(e.id) && e.dispositivo).map((e) => e.dispositivo)); for (const e of S.entita) if (dd.has(e.dispositivo)) usate.add(e.id); }
   const ents = entitaGen(id).filter((e) => !usate.has(e));
   const els = SEZ_GEN[id] ? elementiDi(id) : [];
   const campi = (d.campi || []).map(([k, n]) => [n, (c.campi || {})[k]]).filter(([, e]) => e && st(e));

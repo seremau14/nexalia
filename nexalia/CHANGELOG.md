@@ -1,5 +1,9 @@
 # Novità
 
+## 1.31.3
+- Correzione: le porte di frigorifero, congelatore, lavastoviglie, lavatrice e forno non compaiono più in Porte e finestre e non fanno scattare gli avvisi di finestre aperte.
+- Correzione: in Elettrodomestici le entità degli elettrodomestici già messi in una scheda non si ripetono più sotto «Altre entità».
+
 ## 1.31.2
 - Elettrodomestici (licenza completa): card animate. Frigorifero con la porta che si apre quando la apri davvero e aria fresca che sale; congelatore con la neve che scende; lavastoviglie disegnata che, mentre lava, accende il led, fa girare il braccio, spruzza acqua e fa salire le bolle, con barra di avanzamento e minuti rimanenti sul display.
 
