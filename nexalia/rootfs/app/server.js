@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.32.0";
+const VERSIONE = "1.32.1";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -354,8 +354,9 @@ function echiScelti() { const c = cfgCanali(), x = sezX("notifiche").extra || {}
 // true se l'avviso è stato gestito qui (allora non si usano le vecchie impostazioni)
 async function avvisaCanali(titolo, testo, categoria, extra) {
   const c = cfgCanali();
-  if (!completa() || !c.attivo) return false;
-  const r = c.matrice[categoria] || {}, frase = (extra && extra.voce) || testo || titolo;
+  // una categoria non ancora impostata nella tabella dei canali segue gli avvisi normali, invece di andare persa
+  if (!completa() || !c.attivo || !c.matrice[categoria]) return false;
+  const r = c.matrice[categoria], frase = (extra && extra.voce) || testo || titolo;
   const silenzio = c.notte && !["urgenti", "campanello"].includes(categoria) && inFascia(c.notte_da, c.notte_a, adesso().hhmm);
   if (r.alexa && !silenzio) diAlexa(frase, echiScelti());
   if (r.google && !silenzio) diGoogle(frase);

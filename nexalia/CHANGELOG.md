@@ -1,5 +1,9 @@
 # Novità
 
+## 1.32.1
+- Correzione: con i canali degli avvisi attivi, gli avvisi di una categoria non ancora impostata nella tabella (per esempio «la lavatrice ha finito») andavano persi. Ora arrivano come gli altri avvisi.
+- Card lavatrice: il consumo non compare più due volte.
+
 ## 1.32.0
 - Elettrodomestici (licenza completa): card animata per lavatrice e asciugatrice collegate a una presa smart. Mentre lava il cestello gira con i panni, l'acqua ondeggia, salgono le bolle e la macchina vibra; in centrifuga gira più veloce. Mostra la fase (scalda l'acqua, lava, centrifuga), da quanto è in funzione e il consumo. Quando ha finito arriva l'avviso «La lavatrice ha finito».
 

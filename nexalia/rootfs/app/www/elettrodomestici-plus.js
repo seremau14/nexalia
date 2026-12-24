@@ -213,6 +213,7 @@
     const freddo = ["frigo", "congelatore"].includes(el.tipo) && el.stato && st(el.stato);
     if (lavaggio) { delete base.stato; delete base.fine; delete base.interruttore; }
     if (freddo) delete base.stato;
+    if (lavaggio && ["lavatrice", "asciugatrice"].includes(el.tipo)) delete base.potenza;
     let html = _scheda(id, base, i);
     let blocco = "";
     if (freddo) blocco += heroFreddo(el, i);
