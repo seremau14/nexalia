@@ -1,5 +1,8 @@
 # Novità
 
+## 1.31.5
+- Correzione: frigoriferi e congelatori non compaiono più in Clima, nel riquadro Clima della home, nella Casa 3D e nella temperatura delle stanze. Restano solo termostati e condizionatori.
+
 ## 1.31.4
 - Correzione: la temperatura del congelatore nella card animata ora si legge bene.
 

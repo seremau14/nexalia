@@ -126,12 +126,13 @@ function areaEntita(id) {
 // Tipo di dispositivo: le entità di telecamere e smart speaker/display (Echo Show, Nest, Sonos, telecamere Tapo…)
 // non sono luci, prese o finestre della casa (faretto della telecamera, schermo dell'Echo, copriobiettivo…).
 const APP_RE = /frigo|fridge|congelat|freezer|lavastovigl|dishwasher|lavatric|washer|washing|asciugatric|dryer|forno|oven|\b(haier|candy|hoover|hon)\b/i;
-let ACCESSORI = null, TIPO_DISP = null, TEMP_APP = new Set(), INGRESSI_RELE = new Set();
+const APP_SOLO_RE = /frigo|fridge|congelat|freezer|lavastovigl|dishwasher|lavatric|washer|washing|asciugatric|dryer|forno|oven|cantinett|wine/i;
+let ACCESSORI = null, TIPO_DISP = null, TEMP_APP = new Set(), INGRESSI_RELE = new Set(), ELETTRO = new Set();
 function calcolaAccessori() {
   const perDisp = {};
   for (const e of S.entita) if (e.dispositivo) (perDisp[e.dispositivo] = perDisp[e.dispositivo] || []).push(e.id);
   const disp = {}; for (const d of S.dispositivi) disp[d.id] = d;
-  const out = new Map(); TIPO_DISP = {}; TEMP_APP = new Set(); INGRESSI_RELE = new Set();
+  const out = new Map(); TIPO_DISP = {}; TEMP_APP = new Set(); INGRESSI_RELE = new Set(); ELETTRO = new Set();
   const cat = {}; for (const e of S.entita) cat[e.id] = e.categoria;
   const usateElettro = new Set(); for (const el of (((S.cfg || {}).sez_gen || {}).elettrodomestici || {}).elementi || []) for (const v of Object.values(el)) if (typeof v === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(v)) usateElettro.add(v);
   for (const [did, ids] of Object.entries(perDisp)) {
@@ -146,6 +147,8 @@ function calcolaAccessori() {
     if (tipo) for (const x of ids) if (/^(light|switch|binary_sensor|button)\./.test(x)) out.set(x, tipo);
     // relè (es. Sonoff ZBMINI): il loro sensore "apertura" è l'ingresso del pulsante, non una porta o finestra
     if (ids.some((x) => /^(switch|light)\./.test(x) && !cat[x])) for (const x of ids) if (/^binary_sensor\./.test(x) && attr(x, "device_class") === "opening") INGRESSI_RELE.add(x);
+    // elettrodomestici: i loro termostati (frigo, congelatore) non sono il clima di casa
+    if (APP_SOLO_RE.test(testo + " " + ids.join(" ")) || ids.some((x) => usateElettro.has(x))) for (const x of ids) ELETTRO.add(x);
     // elettrodomestici (frigo, lavastoviglie, lavatrice…): la loro porta non è una porta di casa
     if (APP_RE.test(testo + " " + ids.join(" ")) || ids.some((x) => usateElettro.has(x))) for (const x of ids) if (/^binary_sensor\./.test(x) && ["door", "window", "opening", "garage_door"].includes(attr(x, "device_class"))) INGRESSI_RELE.add(x);
   }
@@ -156,6 +159,9 @@ const forzato = (id) => pers(id).gruppo || "";
 // tapparelle e tende della casa (non garage, cancelli o porte)
 const tapparelleTutte = () => Object.keys(S.stati).filter((id) => dom(id) === "cover" && visibile(id) && !accessorio(id) && !["garage", "gate", "door"].includes(attr(id, "device_class")) && !nonDisp(id));
 const ingressoRele = (id) => { if (!ACCESSORI) calcolaAccessori(); return INGRESSI_RELE.has(id); };
+const eElettro = (id) => { if (!ACCESSORI) calcolaAccessori(); return ELETTRO.has(id); };
+// clima della casa: termostati e condizionatori, non frigo e congelatori
+const climaCasa = (id) => dom(id) === "climate" && !eElettro(id);
 const tempApparecchio = (id) => { if (!ACCESSORI) calcolaAccessori(); return TEMP_APP.has(id) || /siren|sirena/i.test(id + " " + nomeE(id)); };
 const accessorio = (id) => { const f = forzato(id); if (f) return ["multimedia", "telecamere"].includes(f); if (!ACCESSORI) calcolaAccessori(); return ACCESSORI.has(id); };
 const gruppoAccessorio = (id) => { const f = forzato(id); if (f) return { multimedia: "Multimedia", telecamere: "Telecamere" }[f]; if (!ACCESSORI) calcolaAccessori(); return ACCESSORI.get(id); };
@@ -184,7 +190,7 @@ function stanze() {
 function tempStanza(s) {
   const t = s.entita.find((id) => attr(id, "device_class") === "temperature" && dom(id) === "sensor" && !tempApparecchio(id));
   if (t) return num(t);
-  const c = s.entita.find((id) => dom(id) === "climate");
+  const c = s.entita.find((id) => climaCasa(id));
   return c ? attr(c, "current_temperature") : null;
 }
 function iconaE(id) {
@@ -454,7 +460,7 @@ function piantaStanze() {
 // sensori di sicurezza (porte, finestre, movimento) sulla pianta: Casa 3D e mappa della Sicurezza
 const eSensoreSic = (id) => eApertura(id) || (dom(id) === "binary_sensor" && ["motion", "occupancy", "presence"].includes(attr(id, "device_class")) && !accessorio(id));
 const allarmeInserito = () => Object.keys(S.stati).some((id) => dom(id) === "alarm_control_panel" && /^armed|^triggered|^pending/.test(st(id).state));
-const pinStanza = (s) => s.entita.filter((id) => st(id) && ((["light", "switch", "cover", "lock", "climate", "fan", "media_player", "input_boolean"].includes(dom(id)) && !accessorio(id)) || eSensoreSic(id)) && visibileStanza(id));
+const pinStanza = (s) => s.entita.filter((id) => st(id) && ((["light", "switch", "cover", "lock", "climate", "fan", "media_player", "input_boolean"].includes(dom(id)) && !accessorio(id) && !(dom(id) === "climate" && eElettro(id))) || eSensoreSic(id)) && visibileStanza(id));
 const posPin = (id, i) => (S.cfg.posizioni || {})[id] || { x: 20 + (i % 4) * 20, y: 35 + Math.floor(i / 4) * 25 };
 function vCasa3d() {
   if (!completa()) return `<section class="card bloccata">${ico("cubo", "l")}<h2>Casa 3D è inclusa nella licenza completa</h2><p class="mut" style="max-width:480px">Disegna la pianta della casa, posiziona i dispositivi e comandali toccandoli sulla mappa.</p><button class="btn p" data-vai="impostazioni">Vedi la licenza</button></section>`;

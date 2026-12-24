@@ -195,7 +195,7 @@
     const luci = tutte.filter(eLuce), acc = luci.filter((id) => st(id).state === "on").length;
     const ap = tutte.filter(eApertura), apO = ap.filter((id) => st(id).state === "on").length;
     const temps = D.ss.map(tempStanza).filter((t) => t != null), media = temps.length ? temps.reduce((a, b) => a + b, 0) / temps.length : null;
-    const clima = tutte.filter((id) => dom(id) === "climate" && attivo(id)).length;
+    const clima = tutte.filter((id) => climaCasa(id) && attivo(id)).length;
     const aria = D.ss.filter((s) => (sensoreDi(s, "carbon_dioxide") || 0) >= 1500);
     const riga = (e, n, t, al) => `<div class="c3n-kpi ${al ? "al" : ""}"><span>${e}</span><b>${n}</b><span>${t}</span></div>`;
     let h = `<div class="c3n-pan"><h3>🏠 Casa</h3>`
