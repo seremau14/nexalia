@@ -1163,7 +1163,7 @@ body.chiaro .nxl.acc .nome{color:#8A5A00}
 .nxf.aperta .nxf-interno{fill:#fff3a8;filter:drop-shadow(0 0 8px #ffe680)}
 .nxf-dati{position:relative;flex:1;min-width:0}
 .nxf-dati b{display:block;font-size:44px;font-weight:800;line-height:1;letter-spacing:-1px;background:linear-gradient(180deg,#fff,#a9d6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.nxf.gelo .nxf-dati b{background:linear-gradient(180deg,#fff,#c9f1ff)}
+.nxf.gelo .nxf-dati b{background-image:linear-gradient(180deg,#fff,#c9f1ff)}
 .nxf-dati small{display:block;margin-top:4px;color:#a9c4dc;font-size:13px;font-weight:600}
 .nxf.aperta .nxf-dati small{color:#ff9c94}
 .nxf-term{margin-top:10px;height:6px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}

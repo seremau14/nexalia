@@ -1,5 +1,8 @@
 # Novità
 
+## 1.31.4
+- Correzione: la temperatura del congelatore nella card animata ora si legge bene.
+
 ## 1.31.3
 - Correzione: le porte di frigorifero, congelatore, lavastoviglie, lavatrice e forno non compaiono più in Porte e finestre e non fanno scattare gli avvisi di finestre aperte.
 - Correzione: in Elettrodomestici le entità degli elettrodomestici già messi in una scheda non si ripetono più sotto «Altre entità».
