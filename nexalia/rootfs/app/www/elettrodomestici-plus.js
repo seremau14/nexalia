@@ -10,11 +10,12 @@
     E("programma_sel", "Scelta del programma", "qualsiasi", "La tendina «programma» dell'elettrodomestico (select)"),
     E("avvia", "Avvia il programma", "comando", "Pulsante o interruttore che fa partire il lavaggio"),
     E("ferma", "Ferma il programma", "comando"),
+    E("durata", "Durata totale del programma (min)", "numerico", "Serve per la barra di avanzamento"),
     ["preferiti", "Programmi rapidi (max 4, separati da virgola)", "t"],
   ];
   const posto = campi.findIndex((c) => c[0] === "potenza");
   for (const c of NUOVI.reverse()) if (!campi.some((x) => x[0] === c[0])) campi.splice(posto, 0, c);
-  const CHIAVI = ["porta", "programma_sel", "avvia", "ferma", "preferiti"];
+  const CHIAVI = ["porta", "programma_sel", "avvia", "ferma", "preferiti", "durata"];
 
   const cache = {}; // id -> { t, lc, dati, carico }
   const GG = ["D", "L", "M", "M", "G", "V", "S"];
@@ -112,9 +113,49 @@
     const tasti = corre
       ? (el.ferma && st(el.ferma) ? [`<button class="btn r" data-nxw-ferma="${i}">${ico("stop", "s")}Ferma</button>`] : [])
       : (el.avvia && st(el.avvia) ? preferiti(el).map((p) => `<button class="btn" data-nxw-avvia="${i}" data-prog="${esc(p)}">${ico("play", "s")}${esc(nomeProg(p))}</button>`) : []);
-    return `<div class="nxw ${corre ? "corre" : ""}">
-      <div class="nxw-stato"><span class="nxw-pallino"></span><div><b>${corre ? "In corso: " + esc(prog) : esc(statoTesto(el) || "Ferma")}</b>${r ? `<small>${esc(r)}</small>` : corre ? "" : sel ? `<small>Ultimo programma: ${esc(nomeProg(sel.state))}</small>` : ""}</div></div>
-      ${tasti.length ? `<div class="nxw-tasti" style="--n:${tasti.length}">${tasti.join("")}</div>` : ""}
+    return heroLavaggio(el) + (tasti.length ? `<div class="nxw-tasti" style="--n:${tasti.length}">${tasti.join("")}</div>` : "");
+  }
+
+  // ---------------------------------------------------------------- disegni animati
+  const num = (id) => { const s = id && st(id); const n = s ? parseFloat(s.state) : NaN; return isNaN(n) ? null : n; };
+  function heroFreddo(el) {
+    const t = num(el.stato), gelo = el.tipo === "congelatore";
+    const aperta = el.porta && st(el.porta) && st(el.porta).state === "on";
+    const fiocchi = gelo ? Array.from({ length: 14 }, (_, k) => `<i style="left:${(k * 37) % 100}%;animation-delay:${(k * 0.53) % 6}s;animation-duration:${5 + (k % 4)}s;font-size:${8 + (k % 3) * 4}px">❄</i>`).join("") : Array.from({ length: 6 }, (_, k) => `<i style="left:${10 + k * 15}%;animation-delay:${k * 0.9}s"></i>`).join("");
+    return `<div class="nxf ${gelo ? "gelo" : "frigo"} ${aperta ? "aperta" : ""}">
+      <div class="nxf-aria">${fiocchi}</div>
+      <svg class="nxf-svg" viewBox="0 0 80 120" aria-hidden="true">
+        <rect class="nxf-corpo" x="6" y="4" width="68" height="112" rx="9"/>
+        <rect class="nxf-interno" x="11" y="9" width="58" height="102" rx="6"/>
+        <g class="nxf-ripiani"><path d="M14 40h52M14 64h52M14 88h52"/></g>
+        <g class="nxf-porta"><rect x="6" y="4" width="68" height="112" rx="9"/><rect class="nxf-maniglia" x="62" y="${gelo ? 50 : 24}" width="4" height="22" rx="2"/>${gelo ? "" : '<path class="nxf-riga" d="M10 86h60"/>'}</g>
+      </svg>
+      <div class="nxf-dati"><b>${t != null ? (Math.round(t * 10) / 10).toLocaleString("it-IT") + "°" : "—"}</b><small>${aperta ? "Porta aperta!" : gelo ? "Congelatore" : "Frigorifero"}</small>
+        <div class="nxf-term"><i style="width:${t == null ? 0 : gelo ? Math.min(100, Math.max(8, (-t - 10) / 14 * 100)) : Math.min(100, Math.max(8, (12 - t) / 12 * 100))}%"></i></div></div>
+    </div>`;
+  }
+  function heroLavaggio(el) {
+    const corre = inCorso(el), sel = el.programma_sel && st(el.programma_sel);
+    const rim = num(el.fine), tot = num(el.durata);
+    const perc = corre && rim != null && tot ? Math.max(3, Math.min(100, Math.round((1 - rim / tot) * 100))) : corre ? null : 0;
+    const gocce = Array.from({ length: 10 }, (_, k) => `<i style="left:${8 + k * 9}%;animation-delay:${(k * 0.27) % 1.6}s"></i>`).join("");
+    const bolle = Array.from({ length: 8 }, (_, k) => `<b style="left:${10 + k * 11}%;animation-delay:${(k * 0.7) % 3.5}s;width:${5 + (k % 3) * 3}px;height:${5 + (k % 3) * 3}px"></b>`).join("");
+    return `<div class="nxd ${corre ? "corre" : ""}">
+      <div class="nxd-macchina">
+        <div class="nxd-pannello"><span class="nxd-led"></span><span class="nxd-display">${corre && rim != null ? Math.round(rim) + "'" : "--"}</span></div>
+        <div class="nxd-vasca">
+          <div class="nxd-piatti"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="nxd-gocce">${gocce}</div><div class="nxd-bolle">${bolle}</div>
+          <div class="nxd-braccio"><i></i></div>
+          <div class="nxd-acqua"></div>
+        </div>
+      </div>
+      <div class="nxd-info">
+        <small>${corre ? "In lavaggio" : esc(statoTesto(el) || "Pronta")}</small>
+        <b>${esc(corre ? nomeProg(sel ? sel.state : "") : "Pronta a partire")}</b>
+        ${corre ? `<span>${esc(residuo(el) || "Sto lavando…")}</span>` : sel ? `<span>Ultimo programma: ${esc(nomeProg(sel.state))}</span>` : ""}
+        ${corre ? `<div class="nxd-barra ${perc == null ? "indef" : ""}"><i style="width:${perc == null ? 35 : perc}%"></i></div>${perc != null ? `<em>${perc}%</em>` : ""}` : ""}
+      </div>
     </div>`;
   }
 
@@ -124,9 +165,12 @@
     const base = { ...el }; for (const k of CHIAVI) delete base[k];
     if (!completa()) return _scheda(id, base, i);
     const lavaggio = (el.avvia || el.programma_sel) && ["lavatrice", "lavastoviglie", "asciugatrice", "generico", "", undefined].includes(el.tipo);
+    const freddo = ["frigo", "congelatore"].includes(el.tipo) && el.stato && st(el.stato);
     if (lavaggio) { delete base.stato; delete base.fine; delete base.interruttore; }
+    if (freddo) delete base.stato;
     let html = _scheda(id, base, i);
     let blocco = "";
+    if (freddo) blocco += heroFreddo(el);
     if (lavaggio) blocco += pannelloLavaggio(el, i);
     if (el.porta && st(el.porta)) {
       const c = cache[el.porta], lc = st(el.porta).last_changed;
