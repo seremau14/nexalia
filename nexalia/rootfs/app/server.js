@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.32.3";
+const VERSIONE = "1.33.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -445,6 +445,42 @@ function controllaLavaggi() {
   }
 }
 setInterval(() => { try { controllaLavaggi(); } catch (e) { log("Lavaggi:", e.message); } }, Math.max(500, 30000 * FL_T));
+// fine programma dallo stato (per gli elettrodomestici senza misura dei consumi, per esempio hOn) e porta rimasta aperta
+const STATO_ON = /^(running|run|in funzione|on_?going|washing|lavaggio|drying|pause|paused|in pausa|rinse|prewash)$/i;
+const STATO_OFF = /^(ending|end|ready|idle|off|finished|fine|complete|completed|pronto|pronta|spento|standby)$/i;
+const STATI_EL = {}, PORTE_EL = {};
+function controllaElettro() {
+  if (!completa()) return;
+  const ora = Date.now(), elementi = (((config.sez_gen || {}).elettrodomestici || {}).elementi || []).filter(Boolean);
+  if (cfgFL().attivo !== false) for (const e of elementi) {
+    if (!ELETTRO_TIPI[e.tipo] || (e.potenza && ha.stati[e.potenza]) || !e.stato || !ha.stati[e.stato]) continue;
+    if ((cfgFL().esclusi || []).includes(e.stato)) continue;
+    const v = String(ha.stati[e.stato].state || ""), s = STATI_EL[e.stato] || (STATI_EL[e.stato] = { acceso: STATO_ON.test(v), inizio: ora });
+    if (STATO_ON.test(v)) { if (!s.acceso) { s.acceso = true; s.inizio = ora; } }
+    else if (STATO_OFF.test(v) && s.acceso) {
+      s.acceso = false; const min = Math.round((ora - s.inizio) / 60000);
+      if (min >= 10) {
+        const chi = ELETTRO_TIPI[e.tipo], dur = min >= 60 ? Math.floor(min / 60) + " h " + (min % 60) + " min" : min + " min";
+        annota({ icona: "energia", titolo: chi + " ha finito", testo: "Programma durato circa " + dur, stanza: "Casa" });
+        notifica("Nexalia", chi + " ha finito", "elettrodomestici").catch(() => {});
+      }
+    }
+  }
+  for (const e of elementi) {
+    if (!e.porta || !ha.stati[e.porta]) continue;
+    const aperta = ha.stati[e.porta].state === "on", p = PORTE_EL[e.porta] || (PORTE_EL[e.porta] = { da: 0, avvisi: 0 });
+    if (!aperta) { p.da = 0; p.avvisi = 0; continue; }
+    if (!p.da) p.da = ora;
+    const min = (ora - p.da) / 60000, prossimo = 2 + p.avvisi * 3; // dopo 2 minuti, poi ogni 3 (al massimo 3 avvisi)
+    if (p.avvisi < 3 && min >= prossimo) {
+      p.avvisi++; const nome = e.nome || "elettrodomestico", m = Math.floor(min);
+      const testo = "La porta del " + nome.toLowerCase() + " è aperta da " + m + " minuti: chiudila";
+      if (p.avvisi === 1) annota({ icona: "energia", titolo: "Porta " + nome.toLowerCase() + " aperta", testo, stanza: "Casa" });
+      notifica("Nexalia", testo, "elettrodomestici").catch(() => {});
+    }
+  }
+}
+setInterval(() => { try { controllaElettro(); } catch (e) { log("Elettrodomestici:", e.message); } }, 20000);
 
 // ---------------------------------------------------------------- ricarica intelligente del tablet (licenza completa)
 // la presa del caricatore si accende quando la batteria scende alla soglia minima e si spegne alla massima

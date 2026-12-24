@@ -1,5 +1,9 @@
 # Novità
 
+## 1.33.0
+- Elettrodomestici (licenza completa): l'avviso «ha finito» arriva anche per lavastoviglie, lavatrici e asciugatrici senza presa con misura dei consumi (per esempio collegate con hOn), leggendo lo stato della macchina.
+- Elettrodomestici (licenza completa): se la porta del frigorifero (o di un altro elettrodomestico con sensore porta) resta aperta, arriva un avviso dopo 2 minuti, ripetuto ogni 3 minuti per al massimo 3 volte.
+
 ## 1.32.3
 - Correzione: i comandi degli elettrodomestici (per esempio «apri porta» della lavastoviglie o il blocco bambini della presa della lavatrice) non compaiono più in «Apri porte e cancelli» e tra le serrature.
 

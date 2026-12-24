@@ -1972,6 +1972,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.33.0", voci: [
+    { licenza: true, tit: "Avvisi degli elettrodomestici", img: "novita/elettrodomestici.webp", testo: "Ti avvisa quando la lavastoviglie ha finito anche senza presa che misura il consumo (per esempio con hOn), e quando la porta del frigorifero resta aperta: dopo 2 minuti e poi ogni 3, al massimo 3 volte." },
+  ] },
   { v: "1.32.0", voci: [
     { licenza: true, tit: "La lavatrice che gira", img: "novita/elettrodomestici.webp", testo: "Collega la lavatrice a una presa smart che misura il consumo: in Elettrodomestici vedi il cestello che gira con i panni, la fase del lavaggio e da quanto è in funzione. Quando ha finito ti arriva l'avviso." },
   ] },
