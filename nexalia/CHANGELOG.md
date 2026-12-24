@@ -1,5 +1,8 @@
 # Novità
 
+## 1.32.2
+- Correzione: dopo un riavvio di Home Assistant la plancia aperta (per esempio sul tablet a muro) poteva restare ferma su dati vecchi. Ora, se non riesce a collegarsi per circa un minuto, si ricarica da sola.
+
 ## 1.32.1
 - Correzione: con i canali degli avvisi attivi, gli avvisi di una categoria non ancora impostata nella tabella (per esempio «la lavatrice ha finito») andavano persi. Ora arrivano come gli altri avvisi.
 - Card lavatrice: il consumo non compare più due volte.

@@ -999,9 +999,9 @@ async function carica() {
     S.aree = d.ha.aree; S.dispositivi = d.ha.dispositivi; S.entita = d.ha.entita; ACCESSORI = null; S.haConfig = d.ha.config; S.servizi = d.ha.servizi;
     if (d.meteo_allerte) S.meteoAllerte = d.meteo_allerte;
     S.cfg = d.config; S.diario = d.diario; S.collegato = d.collegato; S.tunnel = d.tunnel; S.versione = d.versione; S.aggiornamento = d.aggiornamento; S.utente = d.utente; S.configuratore = d.configuratore;
-    aggiornaStatoHa(); disegnaSchede(); disegna();
+    aggiornaStatoHa(); disegnaSchede(); disegna(); S.falliti = 0;
   } catch (e) {
-    S.collegato = false; aggiornaStatoHa();
+    S.collegato = false; aggiornaStatoHa(); scollegata();
     if (!S.cfg) $("#vista").innerHTML = `<div class="vuoto">Non riesco a raggiungere Nexalia: ${esc(e.message)}. Riprovo…</div>`;
     setTimeout(carica, 4000);
   }
@@ -1030,8 +1030,14 @@ setInterval(async () => {
     S.diario = d.diario; S.collegato = d.collegato; S.aggiornamento = d.aggiornamento;
     try { S.richieste = (await api("api/richieste")).richieste; } catch (e) {}
     try { S.meteoAllerte = (await api("api/meteo_allerte")).allerte; } catch (e) {}
-    aggiornaStatoHa(); ridisegna();
-  } catch (e) {}
+    aggiornaStatoHa(); ridisegna(); S.falliti = 0;
+  } catch (e) { scollegata(); }
 }, 6000);
+// dopo un riavvio di Home Assistant la sessione della pagina scade e la plancia resterebbe ferma su dati vecchi
+// (per esempio un tablet a muro): se Nexalia non risponde per circa un minuto la pagina si ricarica da sola
+function scollegata() {
+  S.falliti = (S.falliti || 0) + 1;
+  if (S.falliti >= 10 && navigator.onLine !== false) { S.falliti = 0; try { window.top.location.reload(); } catch (e) { location.reload(); } }
+}
 setInterval(() => { if (S.scheda === "agente" || S.scheda === "sicurezza") ridisegna(); }, 30000);
 carica().then(ascolta);
