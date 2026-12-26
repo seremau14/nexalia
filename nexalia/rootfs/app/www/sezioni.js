@@ -698,7 +698,7 @@ function membriStanza(r) {
 stanze = function () { return elencoStanze().map((r) => ({ ...r, entita: membriStanza(r) })); };
 function righePerGruppo(ids) {
   const g = {};
-  for (const id of ids) { const k = ePresa(id) ? "Prese" : eLuce(id) ? "Luci" : GRUPPI[dom(id)] || "Altro"; (g[k] = g[k] || []).push(id); }
+  for (const id of ids) { const k = eElettro(id) ? "Elettrodomestici" : ePresa(id) ? "Prese" : eLuce(id) ? "Luci" : GRUPPI[dom(id)] || "Altro"; (g[k] = g[k] || []).push(id); }
   return Object.entries(g).map(([k, l]) => `<div class="gruppo">${esc(k)}</div><div class="righe-ent">${l.map((id) => { const on = ACCESO.includes(st(id).state), tog = ["light", "switch", "input_boolean", "fan"].includes(dom(id)); return `<div class="riga-ent ${on ? "on" : ""}">${ico(iconaE(id))}<span class="n">${esc(nomeE(id))}</span><small>${esc(testoStato(id))}</small>${tog ? `<button class="tg ${on ? "on" : ""}" data-az="toggle" data-id="${id}" aria-label="Accendi o spegni ${esc(nomeE(id))}"></button>` : ""}</div>`; }).join("")}</div>`).join("");
 }
 vStanze = function () {

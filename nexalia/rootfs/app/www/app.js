@@ -169,7 +169,7 @@ const eLuce = (id) => { const f = forzato(id); if (f) return f === "luci" && ["l
 // presa = interruttore che alimenta qualcosa: classe "outlet" o dispositivo/nome da presa smart
 function ePresa(id) {
   const f = forzato(id); if (f) return f === "prese" && ["switch", "input_boolean"].includes(dom(id));
-  if (dom(id) !== "switch" || accessorio(id)) return false;
+  if (dom(id) !== "switch" || accessorio(id) || eElettro(id)) return false; // la presa della lavatrice è un elettrodomestico
   if (attr(id, "device_class") === "outlet") return true;
   const e = S.entita.find((x) => x.id === id), d = e && e.dispositivo && S.dispositivi.find((x) => x.id === e.dispositivo);
   return /pres[ae]|plug|socket|outlet|spina/i.test(nomeE(id) + " " + (d ? [d.modello, d.nome].join(" ") : ""));
@@ -254,7 +254,7 @@ const ORDINE = ["light", "switch", "fan", "cover", "climate", "media_player", "l
 const GRUPPI = { light: "Luci", switch: "Interruttori", input_boolean: "Interruttori", fan: "Ventilazione", cover: "Tapparelle e tende", climate: "Clima", media_player: "Multimedia", lock: "Serrature", vacuum: "Robot", camera: "Telecamere", humidifier: "Clima", water_heater: "Acqua calda", valve: "Valvole", scene: "Scene", script: "Scene", button: "Pulsanti", binary_sensor: "Sensori", sensor: "Misure", alarm_control_panel: "Allarme" };
 function tesserePerGruppo(ids) {
   const g = {};
-  for (const id of ids) { const f = forzato(id); const k = f ? { luci: "Luci", prese: "Prese", interruttori: "Interruttori", multimedia: "Multimedia", telecamere: "Telecamere", sensori: "Sensori" }[f] : gruppoAccessorio(id) || (ePresa(id) ? "Prese" : GRUPPI[dom(id)]) || "Altro"; (g[k] = g[k] || []).push(id); }
+  for (const id of ids) { const f = forzato(id); const k = f ? { luci: "Luci", prese: "Prese", interruttori: "Interruttori", multimedia: "Multimedia", telecamere: "Telecamere", sensori: "Sensori" }[f] : gruppoAccessorio(id) || (eElettro(id) && !forzato(id) ? "Elettrodomestici" : ePresa(id) ? "Prese" : GRUPPI[dom(id)]) || "Altro"; (g[k] = g[k] || []).push(id); }
   const pos = (k) => { const o = ["Luci", "Prese", "Interruttori", "Tapparelle e tende", "Clima", "Ventilazione", "Multimedia", "Telecamere", "Serrature", "Robot", "Scene", "Pulsanti", "Sensori", "Misure", "Allarme"].indexOf(k); return o < 0 ? 99 : o; };
   const ord = Object.keys(g).sort((a, b) => pos(a) - pos(b));
   return ord.map((k) => `<div class="gruppo">${k}</div><div class="tessere">${g[k].map(tessera).join("")}</div>`).join("");
@@ -428,7 +428,7 @@ function vComandi() {
   const luci = Object.keys(S.stati).filter((id) => eLuce(id) && visibile(id));
   const tap = Object.keys(S.stati).filter((id) => dom(id) === "cover" && visibile(id));
   const prese = Object.keys(S.stati).filter((id) => ePresa(id) && visibile(id));
-  const altri = Object.keys(S.stati).filter((id) => ((dom(id) === "switch" && !ePresa(id)) || ["input_boolean", "fan"].includes(dom(id))) && !eLuce(id) && !ePresa(id) && !accessorio(id) && forzato(id) !== "sensori" && visibile(id));
+  const altri = Object.keys(S.stati).filter((id) => ((dom(id) === "switch" && !ePresa(id)) || ["input_boolean", "fan"].includes(dom(id))) && !eLuce(id) && !ePresa(id) && !accessorio(id) && !eElettro(id) && forzato(id) !== "sensori" && visibile(id));
   const acc = luci.filter((id) => st(id).state === "on").length, aperte = tap.filter((id) => st(id).state !== "closed").length;
   return `<section class="card"><div class="riga">
       <div class="riga" style="gap:12px">${ico("luci")}<div><b>Tutte le luci</b><div class="dim" style="font-size:13px">${acc} ${acc === 1 ? "accesa" : "accese"} su ${luci.length}</div></div><button class="btn a pic" data-gruppo="light" data-v="turn_on">Accendi tutte</button><button class="btn pic" data-gruppo="light" data-v="turn_off">Spegni tutte</button></div>

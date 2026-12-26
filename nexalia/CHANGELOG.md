@@ -1,5 +1,8 @@
 # Novità
 
+## 1.33.1
+- Correzione: la presa smart usata per un elettrodomestico (per esempio quella della lavatrice) non compare più tra le prese e gli interruttori: resta solo in Elettrodomestici.
+
 ## 1.33.0
 - Elettrodomestici (licenza completa): l'avviso «ha finito» arriva anche per lavastoviglie, lavatrici e asciugatrici senza presa con misura dei consumi (per esempio collegate con hOn), leggendo lo stato della macchina.
 - Elettrodomestici (licenza completa): se la porta del frigorifero (o di un altro elettrodomestico con sensore porta) resta aperta, arriva un avviso dopo 2 minuti, ripetuto ogni 3 minuti per al massimo 3 volte.

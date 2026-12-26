@@ -416,7 +416,7 @@ function diagnosi() {
   const n = (f) => tutteId().filter(f).length;
   const a = statoAntifurto(), m = datiMeteo(), e = S.cfg.energia || {};
   const righe = [
-    ["Luci", n((id) => eLuce(id) && visibile(id))], ["Prese", n((id) => ePresa(id) && visibile(id))], ["Altri interruttori", n((id) => dom(id) === "switch" && !ePresa(id) && !accessorio(id))],
+    ["Luci", n((id) => eLuce(id) && visibile(id))], ["Prese", n((id) => ePresa(id) && visibile(id))], ["Altri interruttori", n((id) => dom(id) === "switch" && !ePresa(id) && !accessorio(id) && !eElettro(id))],
     ["Tapparelle", n((id) => dom(id) === "cover")], ["Clima", n((id) => climaCasa(id))], ["Porte e finestre", n((id) => eApertura(id))],
     ["Telecamere", n((id) => dom(id) === "camera" && !camAlexa(id))], ["Antifurto", a.id ? nomeE(a.id) + " · " + testoAllarme(a.v) : "nessuna centrale"],
     ["Meteo", m.cond ? (METEO[m.cond] || m.cond) + (m.temp != null ? " · " + fmt1(m.temp) + "°" : "") : "nessuna entità weather"], ["Persone", n((id) => dom(id) === "person")],
