@@ -1,5 +1,8 @@
 # Novità
 
+## 1.35.1
+- Correzione: la procedura guidata riconosce il frigorifero combinato come frigorifero (con la card del congelatore a parte) e prepara i comandi di avvio della lavastoviglie.
+
 ## 1.35.0
 - Procedura guidata (licenza completa): al primo avvio Nexalia riconosce da sola luci, tapparelle, prese ed elettrodomestici, propone le sezioni da mostrare e prepara le card degli elettrodomestici. Si può rifare da Impostazioni › Procedura guidata.
 

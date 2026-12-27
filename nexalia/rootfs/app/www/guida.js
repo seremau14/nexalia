@@ -19,7 +19,7 @@
     }
     return out;
   }
-  const TIPI = [["lavastoviglie", /lavastovigl|dishwasher/], ["lavatrice", /lavatric|washer|washing/], ["asciugatrice", /asciugatr|dryer/], ["congelatore", /congelat|freezer/], ["frigo", /frigo|fridge|refrigerat/], ["forno", /forno|oven/], ["piano", /piano.?cottura|induz|hob/], ["cappa", /cappa|hood/], ["caffe", /caffe|coffee/], ["condizionatore", /condizionat|clima|air.?cond/]];
+  const TIPI = [["lavastoviglie", /lavastovigl|dishwasher/], ["lavatrice", /lavatric|washer|washing/], ["asciugatrice", /asciugatr|dryer/], ["frigo", /frigo|fridge|refrigerat/], ["congelatore", /congelat|freezer/], ["forno", /forno|oven/], ["piano", /piano.?cottura|induz|hob/], ["cappa", /cappa|hood/], ["caffe", /caffe|coffee/], ["condizionatore", /condizionat|clima|air.?cond/]];
   const tipoDa = (t) => { for (const [k, re] of TIPI) if (re.test(t)) return k; return "generico"; };
   // un elettrodomestico per dispositivo, con i campi della card già compilati
   function elettrodomestici() {
@@ -49,7 +49,7 @@
         const t = trova("sensor", tipo === "congelatore" ? /congelat|freezer/ : /frigo|fridge/, "temperature"); if (t) el.stato = t;
         const cl = trova("climate", tipo === "congelatore" ? /congelat|freezer/ : /frigo|fridge/); if (cl) el.regola = cl;
       }
-      if (["lavastoviglie", "lavatrice", "asciugatrice"].includes(tipo)) { const sel = trova("select", /programma|program/); if (sel) el.programma_sel = sel; }
+      if (["lavastoviglie", "lavatrice", "asciugatrice"].includes(tipo)) { const sel = trova("select", /programma|program/); if (sel) { el.programma_sel = sel; if (el.interruttore && !el.potenza) { el.avvia = el.interruttore; el.ferma = el.interruttore; } } }
       if (pot && !stato) el.soglia = "3";
       out.push({ el, ok: true, ids: tutte.length });
       // frigorifero combinato: una card anche per il congelatore
