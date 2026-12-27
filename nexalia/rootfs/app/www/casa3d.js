@@ -80,12 +80,17 @@
   }
 
   // ------------------------------------------------ proiezione e disegno
+  let M = null; // proiezione del fotogramma (calcolata una volta sola, non a ogni punto)
+  function preparaProiezione() {
+    const V = N3.V;
+    M = { cx: V.cx, cy: V.cy, c: Math.cos(V.yaw), s: Math.sin(V.yaw), cp: Math.cos(V.pitch), sp: Math.sin(V.pitch),
+      k: (N3.W < 700 ? N3.W / (N3.dim * 1.2 + 2) : Math.min(N3.W - (N3.W > 980 ? 320 : 0), N3.H * 1.35) / (N3.dim + 5)) * V.zoom,
+      ox: N3.W > 980 ? (N3.W - 320) / 2 : N3.W / 2, oy: N3.H * 0.53 };
+  }
   function pr([x, y, z]) {
-    const V = N3.V, cx = x - V.cx, cy = y - V.cy, c = Math.cos(V.yaw), s = Math.sin(V.yaw);
-    const rx = cx * c - cy * s, ry = cx * s + cy * c, cp = Math.cos(V.pitch), sp = Math.sin(V.pitch);
-    const k = (N3.W < 700 ? N3.W / (N3.dim * 1.2 + 2) : Math.min(N3.W - (N3.W > 980 ? 320 : 0), N3.H * 1.35) / (N3.dim + 5)) * V.zoom;
-    const ox = N3.W > 980 ? (N3.W - 320) / 2 : N3.W / 2, oy = N3.H * 0.53;
-    return [ox + rx * k, oy + (ry * sp - z * cp) * k, ry * cp + z * sp, k];
+    if (!M) preparaProiezione();
+    const cx = x - M.cx, cy = y - M.cy, rx = cx * M.c - cy * M.s, ry = cx * M.s + cy * M.c;
+    return [M.ox + rx * M.k, M.oy + (ry * M.sp - z * M.cp) * M.k, ry * M.cp + z * M.sp, M.k];
   }
   const LU = [-0.35, -0.55, 0.76];
   const scur = (h, f) => { const n = parseInt(h.slice(1), 16), c = (k) => Math.max(0, Math.min(255, Math.round(((n >> k) & 255) * f))); return `rgb(${c(16)},${c(8)},${c(0)})`; };
@@ -96,9 +101,11 @@
     const ctx = N3.ctx, W = N3.W, H = N3.H, D = dati(), V = N3.V;
     if (!W || !H) return;
     N3.dim = Math.max(D.maxX, D.maxY, 4);
-    costruisci(D);
-    const cs = getComputedStyle(document.body), cv = (n, d) => cs.getPropertyValue(n).trim() || d;
-    const COL = { bg: cv("--bg", "#0B0F14"), card: cv("--card", "#11171F"), card2: cv("--card2", "#141C27"), line2: cv("--line2", "#2A3644"), tx: cv("--tx", "#E8EDF2"), blu: cv("--blu", "#5AB0FF") };
+    if (N3.geo !== false || N3.geoMobili !== N3.mobili) { costruisci(D); N3.geo = false; N3.geoMobili = N3.mobili; N3.COL = null; }
+    if (!N3.COL) { const cs = getComputedStyle(document.body), cv = (n, d) => cs.getPropertyValue(n).trim() || d;
+      N3.COL = { bg: cv("--bg", "#0B0F14"), card: cv("--card", "#11171F"), card2: cv("--card2", "#141C27"), line2: cv("--line2", "#2A3644"), tx: cv("--tx", "#E8EDF2"), blu: cv("--blu", "#5AB0FF") }; }
+    const COL = N3.COL;
+    preparaProiezione();
     ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
     const c = Math.cos(V.yaw), s = Math.sin(V.yaw), cp = Math.cos(V.pitch), sp = Math.sin(V.pitch);
     const P = [];
@@ -123,9 +130,10 @@
   }
   function pavimento(ctx, o, D) {
     const s = o.f.st, r = o.f.r, x0 = r.x, x1 = r.x + r.w, y0 = D.Y(r.y + r.h), y1 = D.Y(r.y), tile = piastrelle(s);
-    ctx.save(); ctx.clip();
     const t = tempStanza(s);
-    ctx.fillStyle = N3.calore ? (t != null ? calore(t) : "#3a4757") : tile ? "#c9ced6" : "#8a6748"; ctx.fillRect(0, 0, N3.W, N3.H);
+    ctx.fillStyle = N3.calore ? (t != null ? calore(t) : "#3a4757") : tile ? "#c9ced6" : "#8a6748"; ctx.fill();
+    if (N3.moto) { N3.PAV.push({ s, pts: o.pts }); return; } // mentre giri o zoomi: solo il colore del pavimento
+    ctx.save(); ctx.clip();
     if (!N3.calore) {
       ctx.strokeStyle = tile ? "rgba(80,90,105,.35)" : "rgba(40,24,10,.28)"; ctx.lineWidth = 0.7; ctx.beginPath();
       const linea = (a, b) => { const A = pr(a), Bq = pr(b); ctx.moveTo(A[0], A[1]); ctx.lineTo(Bq[0], Bq[1]); };
@@ -152,7 +160,7 @@
         const pos = posPin(id, i), pt = pr([r.x + (r.w * pos.x) / 100, D.Y(r.y + (r.h * pos.y) / 100), 1.45]);
         const on = attivo(id), allerta = eSensoreSic(id) && on && allarmeInserito(), R = 14, nd = st(id).state === "unavailable";
         ctx.save();
-        if (on) { ctx.shadowColor = allerta ? "#FF8A80" : "#FFC36B"; ctx.shadowBlur = 16; }
+        if (on && !N3.moto) { ctx.shadowColor = allerta ? "#FF8A80" : "#FFC36B"; ctx.shadowBlur = 16; }
         const g = ctx.createRadialGradient(pt[0] - 4, pt[1] - 5, 2, pt[0], pt[1], R);
         if (allerta) { g.addColorStop(0, "#FFB3AA"); g.addColorStop(1, "#E5574A"); } else if (on) { g.addColorStop(0, "#FFD08A"); g.addColorStop(1, "#F08A24"); } else { g.addColorStop(0, "#2a3644"); g.addColorStop(1, "#1b2430"); }
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(pt[0], pt[1], R, 0, 7); ctx.fill();
@@ -268,7 +276,7 @@
     const loc = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     const stanzaIn = (x, y) => { for (let i = N3.PAV.length - 1; i >= 0; i--) if (dentro(x, y, N3.PAV[i].pts)) return N3.PAV[i].s; return null; };
     cv.addEventListener("pointerdown", (e) => {
-      cv.setPointerCapture(e.pointerId); dita.set(e.pointerId, [e.clientX, e.clientY]); tr = { x: e.clientX, y: e.clientY, yaw: N3.T.yaw, pitch: N3.T.pitch }; mosso = false;
+      cv.setPointerCapture(e.pointerId); dita.set(e.pointerId, [e.clientX, e.clientY]); N3.dito = true; tr = { x: e.clientX, y: e.clientY, yaw: N3.T.yaw, pitch: N3.T.pitch }; mosso = false;
       if (dita.size === 2) { const [a, b] = [...dita.values()]; pin = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: N3.T.zoom }; }
       clearTimeout(lungo); const [lx, ly] = loc(e); lungo = setTimeout(() => { if (!mosso) { const s = stanzaIn(lx, ly); if (s) { mosso = true; vista("stanza", s.id); } } }, 550);
     });
@@ -285,14 +293,14 @@
         if (ic) { N3.sel = ic.s.id; azione(ic.id); } else { const s = stanzaIn(x, y); N3.sel = s ? s.id : null; }
         pannelli(); N3.sporco = true;
       }
-      if (!dita.size) tr = null;
+      if (!dita.size) { tr = null; N3.dito = false; }
     });
     cv.addEventListener("wheel", (e) => { e.preventDefault(); N3.T.zoom = Math.max(0.5, Math.min(3.5, N3.T.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
     new ResizeObserver(() => dimensiona()).observe(el);
     const D = dati(); Object.assign(N3.V, centro(D)); Object.assign(N3.T, centro(D));
   }
   function dimensiona() {
-    const b = N3.el.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+    const b = N3.el.getBoundingClientRect(), d = Math.min(1.5, devicePixelRatio || 1);
     N3.W = b.width; N3.H = b.height; N3.cv.width = N3.W * d; N3.cv.height = N3.H * d; N3.ctx.setTransform(d, 0, 0, d, 0, 0); N3.sporco = true;
   }
   let firma = "";
@@ -302,10 +310,16 @@
     tempo = ts;
     let mv = false; const V = N3.V, T = N3.T;
     for (const k of ["yaw", "pitch", "zoom", "cx", "cy"]) { const d = T[k] - V[k]; if (Math.abs(d) > 1e-4) { V[k] += d * 0.2; mv = true; } }
-    const D = dati(), f2 = D.ss.map((s) => (s.entita || []).map((id) => (st(id) || {}).state).join()).join("|") + JSON.stringify([S.cfg.pianta, S.cfg.muri, S.cfg.arredi, S.cfg.posizioni]);
-    if (f2 !== firma) { firma = f2; pannelli(); N3.sporco = true; }
-    const pulsa = D.ss.some((s) => (sensoreDi(s, "carbon_dioxide") || 0) >= 1500) && ts - (N3.ultimo || 0) > 60;
-    if (mv || N3.sporco || pulsa) { N3.sporco = false; N3.ultimo = ts; disegnaScena(); }
+    if (ts - (N3.controllo || 0) > 500) {
+      N3.controllo = ts;
+      const D = dati(), f2 = D.ss.map((s) => (s.entita || []).map((id) => (st(id) || {}).state).join()).join("|") + JSON.stringify([S.cfg.pianta, S.cfg.muri, S.cfg.arredi, S.cfg.posizioni]);
+      if (f2 !== firma) { firma = f2; pannelli(); N3.sporco = true; N3.geo = true; }
+      N3.co2 = D.ss.some((s) => (sensoreDi(s, "carbon_dioxide") || 0) >= 1500);
+    }
+    const pulsa = N3.co2 && ts - (N3.ultimo || 0) > 60;
+    const fermo = N3.moto && !mv && !N3.dito; // appena ti fermi ridisegno tutto con i dettagli
+    N3.moto = mv || !!N3.dito;
+    if (mv || N3.sporco || pulsa || fermo) { N3.sporco = false; N3.ultimo = ts; disegnaScena(); }
     N3.raf = requestAnimationFrame(ciclo);
   }
   function monta() {

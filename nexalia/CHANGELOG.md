@@ -1,5 +1,8 @@
 # Novità
 
+## 1.34.1
+- Correzione: la Casa 3D è molto più fluida sui tablet. La casa non viene più ricostruita a ogni fotogramma, mentre la giri o la ingrandisci disegna una versione leggera e appena ti fermi torna con tutti i dettagli.
+
 ## 1.34.0
 - Elettrodomestici (licenza completa): la card della lavastoviglie mostra se sale e brillantante ci sono o sono finiti, e quando finiscono arriva un avviso.
 
