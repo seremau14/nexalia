@@ -1,5 +1,8 @@
 # Novità
 
+## 1.33.2
+- Correzione: la porta degli elettrodomestici (per esempio la lavastoviglie aperta ad asciugare) non conta più tra le porte aperte nel riepilogo, negli avvisi di uscita e nella zona dell'allarme.
+
 ## 1.33.1
 - Correzione: la presa smart usata per un elettrodomestico (per esempio quella della lavatrice) non compare più tra le prese e gli interruttori: resta solo in Elettrodomestici.
 

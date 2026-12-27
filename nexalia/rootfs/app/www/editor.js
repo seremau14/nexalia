@@ -70,7 +70,7 @@ const PASTIGLIE = {
   musica: "Musica", presenza: "Chi è in casa", temperatura: "Temperatura", umidita: "Umidità", pioggia_adesso: "Pioggia adesso", pioggia_oggi: "Pioggia di oggi",
 };
 const ACCESO_CLIMA = ["heat", "cool", "heat_cool", "auto", "dry", "fan_only"];
-const apertiPer = (classi) => tutteId().filter((id) => dom(id) === "binary_sensor" && classi.includes(attr(id, "device_class")) && !accessorio(id) && visibileStanza(id) && st(id).state === "on");
+const apertiPer = (classi) => tutteId().filter((id) => dom(id) === "binary_sensor" && classi.includes(attr(id, "device_class")) && !accessorio(id) && !ingressoRele(id) && visibileStanza(id) && st(id).state === "on");
 function statoAntifurto() {
   const a = S.cfg.antifurto || {};
   const id = a.entita && st(a.entita) ? a.entita : tutteId().find((x) => dom(x) === "alarm_control_panel" && !nonDisp(x));
@@ -309,7 +309,7 @@ function extraAntifurto() {
   const a = S.cfg.antifurto || {}, s = statoAntifurto();
   let h = "";
   if (s.scattato) {
-    const zona = a.zona && st(a.zona) && !nonDisp(a.zona) ? st(a.zona).state : (() => { const ult = tutteId().filter((id) => dom(id) === "binary_sensor" && ["door", "window", "motion", "opening", "occupancy", "garage_door"].includes(attr(id, "device_class")) && st(id).state === "on").sort((x, y) => new Date(st(y).last_changed) - new Date(st(x).last_changed))[0]; return ult ? nomeE(ult) : ""; })();
+    const zona = a.zona && st(a.zona) && !nonDisp(a.zona) ? st(a.zona).state : (() => { const ult = tutteId().filter((id) => dom(id) === "binary_sensor" && ["door", "window", "motion", "opening", "occupancy", "garage_door"].includes(attr(id, "device_class")) && !ingressoRele(id) && st(id).state === "on").sort((x, y) => new Date(st(y).last_changed) - new Date(st(x).last_changed))[0]; return ult ? nomeE(ult) : ""; })();
     h += `<div class="allarme-stato triggered" style="margin-bottom:12px">${ico("allerta", "l")}<div style="flex:1"><b>Allarme scattato</b>${zona ? `<div style="font-size:14px">Zona: ${esc(zona)}</div>` : ""}</div>${a.sirena && st(a.sirena) ? `<button class="btn r" data-nx-sirena>Spegni sirena</button>` : ""}</div>`;
   }
   const tasti = (a.tasti || []).filter((t) => t.entita);
