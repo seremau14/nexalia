@@ -149,6 +149,20 @@
         <div class="nxf-term"><i style="width:${t == null ? 0 : gelo ? Math.min(100, Math.max(8, (-t - 10) / 14 * 100)) : Math.min(100, Math.max(8, (12 - t) / 12 * 100))}%"></i></div></div>
     </div>`;
   }
+  // scorte della lavastoviglie (sale, brillantante, detersivo) dai sensori dello stesso dispositivo
+  const SCORTE = [["Sale", /\bsale\b|salt/i], ["Brillantante", /brillant|rinse.?aid/i]];
+  function scorte(el) {
+    const disp = new Set(Object.values(el).filter((v) => typeof v === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(v)).map((v) => { const e = S.entita.find((x) => x.id === v); return e && e.dispositivo; }).filter(Boolean));
+    if (!disp.size) return [];
+    const out = [];
+    for (const [nome, re] of SCORTE) {
+      const e = S.entita.find((x) => disp.has(x.dispositivo) && /^binary_sensor\./.test(x.id) && re.test(x.id + " " + nomeE(x.id)) && st(x.id));
+      if (e) out.push({ nome, manca: st(e.id).state === "on" });
+    }
+    return out;
+  }
+  const htmlScorte = (el) => { const sc = scorte(el); return sc.length ? `<div class="nxd-scorte">${sc.map((x) => `<span class="${x.manca ? "manca" : "ok"}">${x.manca ? "Manca " + x.nome.toLowerCase() : x.nome + " ok"}</span>`).join("")}</div>` : ""; };
+
   function heroLavaggio(el) {
     const corre = inCorso(el), sel = el.programma_sel && st(el.programma_sel);
     const rim = num(el.fine), tot = num(el.durata);
@@ -170,6 +184,7 @@
         <b>${esc(corre ? nomeProg(sel ? sel.state : "") : "Pronta a partire")}</b>
         ${corre ? `<span>${esc(residuo(el) || "Sto lavando…")}</span>` : sel ? `<span>Ultimo programma: ${esc(nomeProg(sel.state))}</span>` : ""}
         ${corre ? `<div class="nxd-barra ${perc == null ? "indef" : ""}"><i style="width:${perc == null ? 35 : perc}%"></i></div>${perc != null ? `<em>${perc}%</em>` : ""}` : ""}
+        ${htmlScorte(el)}
       </div>
     </div>`;
   }

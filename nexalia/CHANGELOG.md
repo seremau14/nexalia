@@ -1,5 +1,8 @@
 # Novità
 
+## 1.34.0
+- Elettrodomestici (licenza completa): la card della lavastoviglie mostra se sale e brillantante ci sono o sono finiti, e quando finiscono arriva un avviso.
+
 ## 1.33.2
 - Correzione: la porta degli elettrodomestici (per esempio la lavastoviglie aperta ad asciugare) non conta più tra le porte aperte nel riepilogo, negli avvisi di uscita e nella zona dell'allarme.
 

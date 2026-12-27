@@ -1258,3 +1258,9 @@ body .ps-griglia .tessere>.tess{width:100%;min-width:0}
 @keyframes nxm-bolla{0%{transform:translate(0,0);opacity:0}20%{opacity:1}100%{transform:translate(5px,-52px);opacity:0}}
 .nxm-riflesso{position:absolute;inset:0;border-radius:50%;background:linear-gradient(135deg,rgba(255,255,255,.35),transparent 40%)}
 @media (prefers-reduced-motion:reduce){.nxm *{animation:none!important}}
+
+.nxd-scorte{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nxd-scorte span{font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;background:rgba(76,195,138,.15);color:#4CC38A}
+.nxd-scorte span.manca{background:rgba(255,122,112,.18);color:#FF7A70;animation:nxdManca 2s ease-in-out infinite}
+@keyframes nxdManca{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.nxd-scorte span.manca{animation:none}}

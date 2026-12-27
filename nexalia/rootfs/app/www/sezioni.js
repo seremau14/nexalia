@@ -1972,6 +1972,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.34.0", voci: [
+    { licenza: true, tit: "Sale e brillantante", img: "novita/elettrodomestici.webp", testo: "La card della lavastoviglie mostra se sale e brillantante ci sono o sono finiti. Quando finiscono ti arriva un avviso per ricordarti di aggiungerli." },
+  ] },
   { v: "1.33.0", voci: [
     { licenza: true, tit: "Avvisi degli elettrodomestici", img: "novita/elettrodomestici.webp", testo: "Ti avvisa quando la lavastoviglie ha finito anche senza presa che misura il consumo (per esempio con hOn), e quando la porta del frigorifero resta aperta: dopo 2 minuti e poi ogni 3, al massimo 3 volte." },
   ] },

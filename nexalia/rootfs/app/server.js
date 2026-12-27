@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.33.2";
+const VERSIONE = "1.34.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -448,7 +448,7 @@ setInterval(() => { try { controllaLavaggi(); } catch (e) { log("Lavaggi:", e.me
 // fine programma dallo stato (per gli elettrodomestici senza misura dei consumi, per esempio hOn) e porta rimasta aperta
 const STATO_ON = /^(running|run|in funzione|on_?going|washing|lavaggio|drying|pause|paused|in pausa|rinse|prewash)$/i;
 const STATO_OFF = /^(ending|end|ready|idle|off|finished|fine|complete|completed|pronto|pronta|spento|standby)$/i;
-const STATI_EL = {}, PORTE_EL = {};
+const STATI_EL = {}, PORTE_EL = {}, SCORTE_EL = {};
 function controllaElettro() {
   if (!completa()) return;
   const ora = Date.now(), elementi = (((config.sez_gen || {}).elettrodomestici || {}).elementi || []).filter(Boolean);
@@ -463,6 +463,22 @@ function controllaElettro() {
         const chi = ELETTRO_TIPI[e.tipo], dur = min >= 60 ? Math.floor(min / 60) + " h " + (min % 60) + " min" : min + " min";
         annota({ icona: "energia", titolo: chi + " ha finito", testo: "Programma durato circa " + dur, stanza: "Casa" });
         notifica("Nexalia", chi + " ha finito", "elettrodomestici").catch(() => {});
+      }
+    }
+  }
+  // sale e brillantante finiti (sensori dello stesso dispositivo dell'elettrodomestico)
+  for (const e of elementi) {
+    if (!ELETTRO_TIPI[e.tipo] && e.tipo !== "lavastoviglie") continue;
+    const disp = new Set(Object.values(e).filter((v) => typeof v === "string").map((v) => { const x = ha.entita.find((y) => y.id === v); return x && x.dispositivo; }).filter(Boolean));
+    if (!disp.size) continue;
+    for (const [cosa, re] of [["il sale", /\bsale\b|salt/i], ["il brillantante", /brillant|rinse.?aid/i]]) {
+      const x = ha.entita.find((y) => disp.has(y.dispositivo) && y.id.startsWith("binary_sensor.") && re.test(y.id + " " + nome(y.id)) && ha.stati[y.id]);
+      if (!x) continue;
+      const ora_ = ha.stati[x.id].state, prima = SCORTE_EL[x.id]; SCORTE_EL[x.id] = ora_;
+      if (prima === "off" && ora_ === "on") {
+        const chi = ELETTRO_TIPI[e.tipo] || "La lavastoviglie", testo = chi + ": è finito " + cosa + ", aggiungilo";
+        annota({ icona: "energia", titolo: testo, stanza: "Casa" });
+        notifica("Nexalia", testo, "elettrodomestici").catch(() => {});
       }
     }
   }
