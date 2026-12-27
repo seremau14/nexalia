@@ -1,5 +1,8 @@
 # Novità
 
+## 1.35.2
+- Procedura guidata più semplice: mostra in primo piano solo le sezioni con dispositivi trovati (le altre sono in «Altre sezioni»), non accende da sola le sezioni tecniche e conta gli elettrodomestici, non le loro entità.
+
 ## 1.35.1
 - Correzione: la procedura guidata riconosce il frigorifero combinato come frigorifero (con la card del congelatore a parte) e prepara i comandi di avvio della lavastoviglie.
 

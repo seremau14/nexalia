@@ -5,6 +5,7 @@
 (() => {
   const G = { passo: 0, sez: null, el: null, nome: "" };
   const BASE = ["stanze", "comandi", "sicurezza", "persone", "scenari"]; // sezioni che servono a tutti
+  const TECNICHE = ["ups", "non_connessi", "termica", "alexa", "allerte", "rete", "batterie", "presenza"]; // utili agli esperti: non le accendo da sola
 
   // ---------------------------------------------------------------- cosa c'è in casa
   function conteggi() {
@@ -70,25 +71,28 @@
     if (!completa()) { finestra(`<div class="tit"><h2>Procedura guidata</h2><button class="btn pic" data-chiudi aria-label="Chiudi">${ico("chiudi", "s")}</button></div>${bloccoCompleta("La procedura guidata è inclusa nella licenza completa", "Nexalia riconosce da sola luci, tapparelle ed elettrodomestici e prepara le card al posto tuo.")}`); return; }
     const att = S.cfg.sezioni || [];
     G.passo = 0; G.nome = ((S.cfg.aspetto || {}).nome_casa) || "";
-    G.sez = conteggi().map((s) => ({ ...s, on: att.includes(s.id) || BASE.includes(s.id) || (s.n || 0) > 0 }));
+    G.sez = conteggi().map((s) => ({ ...s, on: att.includes(s.id) || BASE.includes(s.id) || ((s.n || 0) > 0 && !TECNICHE.includes(s.id)) }));
+    G.nEl = new Set(Object.keys(S.stati).filter((id) => visibile(id) && SEZ_GEN.elettrodomestici.auto(id)).map((id) => (S.entita.find((x) => x.id === id) || {}).dispositivo).filter(Boolean)).size;
     G.el = elettrodomestici();
     mostra();
   }
   function passi() {
     const trovati = G.sez.filter((s) => s.n);
-    const tot = (id) => (G.sez.find((s) => s.id === id) || {}).n || 0;
+    const tot = (id) => id === "elettrodomestici" ? G.nEl : (G.sez.find((s) => s.id === id) || {}).n || 0;
     const P = [];
     P.push(`<p class="mut" style="margin-top:0">Ho guardato cosa c'è nella tua casa. In tre passaggi preparo la plancia: puoi cambiare tutto anche dopo, da Impostazioni.</p>
-      <div class="gd-trovati">${[["luci", "luci", "luci"], ["finestre", "tapparelle e finestre", "finestra"], ["prese", "prese", "presa"], ["elettrodomestici", "entità degli elettrodomestici", "lavatrice"], ["clima", "termostati e clima", "clima"]].filter(([id]) => tot(id)).map(([id, n, ic]) => `<div>${ico(ic)}<b>${tot(id)}</b><span>${n}</span></div>`).join("") || `<div><b>${Object.keys(S.stati).length}</b><span>entità in Home Assistant</span></div>`}</div>
+      <div class="gd-trovati">${[["luci", "luci", "luci"], ["finestre", "tapparelle e finestre", "finestra"], ["prese", "prese", "presa"], ["elettrodomestici", "elettrodomestici", "lavatrice"], ["clima", "termostati e clima", "clima"]].filter(([id]) => tot(id)).map(([id, n, ic]) => `<div>${ico(ic)}<b>${tot(id)}</b><span>${n}</span></div>`).join("") || `<div><b>${Object.keys(S.stati).length}</b><span>entità in Home Assistant</span></div>`}</div>
       <label class="campo">Nome della casa<span>Facoltativo, compare accanto a "Casa · Nexalia"</span><input type="text" id="gdNome" maxlength="30" value="${esc(G.nome)}" placeholder="es. Casa al mare"></label>`);
     P.push(`<p class="mut" style="margin-top:0">Queste sono le sezioni della barra. Ho acceso quelle in cui ho trovato qualcosa: tocca per accendere o spegnere.</p>
-      <div class="gd-sez">${G.sez.map((s, i) => `<button class="gd-chip ${s.on ? "on" : ""}" data-gd-sez="${i}" ${s.completa && !completa() ? "disabled" : ""}>${ico(s.ic, "s")}<span>${esc(s.nome)}</span>${s.n != null ? `<em>${s.n}</em>` : ""}</button>`).join("")}</div>
+      <div class="gd-sez">${chip((s) => s.on || s.n == null || s.n > 0)}</div>
+      <details class="gd-altre"><summary>Altre sezioni, per ora vuote</summary><div class="gd-sez">${chip((s) => !(s.on || s.n == null || s.n > 0))}</div></details>
       <p class="dim" style="font-size:13px">${trovati.length} sezioni con dispositivi trovati.</p>`);
     P.push(G.el.length ? `<p class="mut" style="margin-top:0">Ho riconosciuto questi elettrodomestici e ho già preparato le loro card. Togli la spunta a quelli che non vuoi.</p>
       <div class="gd-el">${G.el.map((x, i) => `<label class="gd-riga"><input type="checkbox" data-gd-el="${i}" ${x.ok ? "checked" : ""}><div><b>${esc(x.el.nome)}</b><small>${esc(NOMI_TIPO[x.el.tipo] || "Altro")}${x.el.stanza ? " · " + esc(nomeArea(x.el.stanza)) : ""}${x.el.potenza ? " · consumo" : ""}${x.el.stato ? " · stato" : ""}${x.el.porta ? " · porta" : ""}${x.el.regola ? " · temperatura" : ""}</small></div></label>`).join("")}</div>`
       : `<p class="mut" style="margin-top:0">Non ho trovato elettrodomestici nuovi da aggiungere${elementiDi("elettrodomestici").length ? ": quelli che hai sono già nella plancia" : ""}. Se colleghi una lavatrice a una presa smart, potrai aggiungerla da Impostazioni › Elettrodomestici.</p>`);
     return P;
   }
+  const chip = (filtro) => G.sez.map((s, i) => (filtro(s) ? `<button class="gd-chip ${s.on ? "on" : ""}" data-gd-sez="${i}" ${s.completa && !completa() ? "disabled" : ""}>${ico(s.ic, "s")}<span>${esc(s.nome)}</span>${s.n ? `<em>${s.n}</em>` : ""}</button>` : "")).join("");
   const TITOLI = ["Benvenuto in Nexalia", "Le sezioni della plancia", "Gli elettrodomestici"];
   function mostra() {
     const P = passi(), n = G.passo;

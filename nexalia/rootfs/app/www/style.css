@@ -1279,3 +1279,4 @@ body .ps-griglia .tessere>.tess{width:100%;min-width:0}
 .gd-el{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto}
 .gd-riga{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line2,#2A3644);border-radius:12px;cursor:pointer}
 .gd-riga input{width:20px;height:20px}.gd-riga small{display:block;color:var(--mut,#9AA6B2);font-size:13px}
+.gd-altre{margin:4px 0 8px}.gd-altre summary{cursor:pointer;font-size:14px;color:var(--mut,#9AA6B2);min-height:32px}
