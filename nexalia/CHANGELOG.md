@@ -1,5 +1,8 @@
 # Novità
 
+## 1.36.0
+- Backup nel cloud (licenza completa): ogni notte, e 10 minuti dopo ogni modifica, le impostazioni della plancia vengono salvate cifrate sul server delle licenze. Su un computer nuovo basta inserire la licenza: Nexalia propone di ripristinare la plancia com'era. In Impostazioni › Backup ci sono «Salva ora» e «Ripristina dal cloud».
+
 ## 1.35.2
 - Procedura guidata più semplice: mostra in primo piano solo le sezioni con dispositivi trovati (le altre sono in «Altre sezioni»), non accende da sola le sezioni tecniche e conta gli elettrodomestici, non le loro entità.
 

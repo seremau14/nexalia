@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.35.2";
+const VERSIONE = "1.36.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -85,7 +85,7 @@ function scriviBackupAuto() {
     bkErrore = ""; bkUltimo = new Date().toISOString();
   } catch (e) { if (bkErrore !== e.message) log("Backup automatico non salvato:", e.message); bkErrore = e.message; }
 }
-function programmaBackup() { clearTimeout(tBackup); tBackup = setTimeout(scriviBackupAuto, 30000); }
+function programmaBackup() { clearTimeout(tBackup); tBackup = setTimeout(scriviBackupAuto, 30000); programmaCloud(); }
 function elencoBackupAuto() {
   try { return fs.readdirSync(CARTELLA_BK).filter((x) => RE_BK.test(x)).sort().reverse().map((n) => ({ file: n, giorno: n.slice(8, 18) })); } catch (e) { return []; }
 }
@@ -129,6 +129,42 @@ function applicaBackup(c, conLicenza) {
   if (conLicenza) { config.licenza = { ...config.licenza, ...c.licenza }; if (c.id_casa) config.id_casa = c.id_casa; }
   salva(); inviaSSE("config", configPubblica());
 }
+
+// ---------------------------------------------------------------- backup nel cloud, legato alla licenza (completa)
+// Le impostazioni partono cifrate (AES-256-GCM, chiave ricavata dal codice di licenza) verso il server licenze,
+// che ne tiene l'ultima copia. Su un hardware nuovo, appena si attiva la licenza, Nexalia propone di ripristinarle.
+var tCloud = null, bkCloud = { ultimo: null, errore: "" };
+const chiaveCloud = () => crypto.createHash("sha256").update("nexalia-backup:" + config.licenza.codice).digest();
+function cifraCloud(txt) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", chiaveCloud(), iv);
+  const ct = Buffer.concat([c.update(txt, "utf8"), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), ct]).toString("base64");
+}
+function decifraCloud(b64) {
+  const b = Buffer.from(b64, "base64"), d = crypto.createDecipheriv("aes-256-gcm", chiaveCloud(), b.subarray(0, 12));
+  d.setAuthTag(b.subarray(12, 28));
+  return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
+}
+function programmaCloud() { clearTimeout(tCloud); tCloud = setTimeout(() => salvaCloud().catch(() => {}), 10 * 60e3); }
+async function salvaCloud() {
+  if (!completa() || !config.licenza.codice) return { ok: false, errore: "Il backup nel cloud è incluso nella licenza completa" };
+  if (backupTrovato) return { ok: false, errore: "Prima scegli se ripristinare il backup trovato" };
+  const c = JSON.parse(JSON.stringify(config)); delete c.licenza; delete c.id_casa;
+  const dati = cifraCloud(JSON.stringify({ nexalia: VERSIONE, data: new Date().toISOString(), config: c }));
+  try {
+    const d = await chiamaLicenze("/api/backup/salva", { codice: config.licenza.codice, id_casa: config.id_casa, dati, versione: VERSIONE });
+    if (d.ok) bkCloud = { ultimo: d.data, errore: "" }; else bkCloud.errore = d.errore || "Errore " + d.http;
+    return d;
+  } catch (e) { bkCloud.errore = e.message; return { ok: false, errore: e.message }; }
+}
+async function leggiCloud(soloInfo) {
+  const d = await chiamaLicenze("/api/backup/leggi", { codice: config.licenza.codice, id_casa: config.id_casa, solo_info: !!soloInfo });
+  if (!d.ok || soloInfo) return d;
+  const b = JSON.parse(decifraCloud(d.dati));
+  return b && b.config ? { ok: true, ...b } : { ok: false, errore: "Backup nel cloud non leggibile" };
+}
+setTimeout(() => salvaCloud().catch(() => {}), 120e3);
+setInterval(() => salvaCloud().catch(() => {}), 24 * 3600e3);
 
 // ---------------------------------------------------------------- PIN dell'antifurto di Nexalia
 // Serve quando la centrale non chiede un codice: senza PIN dalla plancia non si disinserisce.
@@ -814,6 +850,10 @@ async function attivaLicenza(codice) {
   if (!d.ok) return { ok: false, errore: d.errore || "Attivazione non riuscita" };
   Object.assign(config.licenza, { codice, stato: "attiva", scadenza: d.scadenza, indirizzo: d.indirizzo, tunnel_token: d.tunnel_token, ultimo_ok: Date.now(), messaggio: "" });
   salva(); avviaTunnel();
+  // hardware nuovo: se questa licenza ha un backup nel cloud, propongo di ripristinarlo
+  if (installazioneNuova && !backupTrovato) {
+    try { const i = await leggiCloud(true); if (i.ok) { backupTrovato = { data: i.data, versione: i.versione, cloud: true }; inviaSSE("config", configPubblica()); } } catch (e) {}
+  }
   annota({ tipo: "fatto", icona: "sicurezza", titolo: "Licenza completa attivata", testo: "L'accesso da fuori casa è pronto: trovi il collegamento in Impostazioni." });
   return { ok: true };
 }
@@ -1356,12 +1396,33 @@ async function api(req, res, p) {
       registro: LOG_RECENTI.slice(-60),
     } });
   }
+  if (p === "/api/backup/cloud" && req.method === "GET") {
+    if (!completa()) return json(res, { ok: false, errore: "Il backup nel cloud è incluso nella licenza completa" }, 403);
+    let remoto = null; try { const i = await leggiCloud(true); if (i.ok) remoto = { data: i.data, versione: i.versione }; } catch (e) {}
+    return json(res, { ok: true, ultimo: bkCloud.ultimo, errore: bkCloud.errore, remoto });
+  }
+  if (p === "/api/backup/cloud" && req.method === "POST") {
+    if (!puoConfigurare(req)) return json(res, { ok: false, errore: "Solo l'amministratore della plancia" }, 403);
+    if (!completa()) return json(res, { ok: false, errore: "Il backup nel cloud è incluso nella licenza completa" }, 403);
+    const b = await corpo(req);
+    if (b.azione === "salva") { const d = await salvaCloud(); return json(res, d.ok ? { ok: true, data: d.data } : { ok: false, errore: d.errore || "Backup non salvato" }, d.ok ? 200 : 502); }
+    if (b.azione === "ripristina") {
+      let d; try { d = await leggiCloud(false); } catch (e) { d = { ok: false, errore: e.message }; }
+      if (!d.ok) return json(res, { ok: false, errore: d.errore || "Backup nel cloud non trovato" }, 404);
+      applicaBackup(d.config, false);
+      annota({ tipo: "fatto", icona: "freccia", titolo: "Plancia ripristinata dal cloud (backup del " + new Date(d.data).toLocaleDateString("it-IT") + ")" });
+      return json(res, { ok: true, config: configPubblica() });
+    }
+    return json(res, { ok: false, errore: "Azione sconosciuta" }, 400);
+  }
   if (p === "/api/backup/auto" && req.method === "GET") return json(res, { ok: true, cartella: CARTELLA_BK, elenco: elencoBackupAuto(), ultimo: bkUltimo, errore: bkErrore, trovato: backupTrovato });
   if (p === "/api/backup/auto" && req.method === "POST") {
     if (!puoConfigurare(req)) return json(res, { ok: false, errore: "Solo l'amministratore della plancia" }, 403);
     const b = await corpo(req);
     if (b.azione === "ignora") { backupTrovato = null; scriviBackupAuto(); inviaSSE("config", configPubblica()); return json(res, { ok: true, config: configPubblica() }); }
-    const bk = leggiBackupAuto(b.file || "ultimo.json");
+    let bk;
+    if (!b.file && backupTrovato && backupTrovato.cloud) { try { const d = await leggiCloud(false); bk = d.ok ? d : null; } catch (e) { bk = null; } }
+    else bk = leggiBackupAuto(b.file || "ultimo.json");
     if (!bk) return json(res, { ok: false, errore: "Backup non trovato o rovinato" }, 404);
     // dopo una reinstallazione riprendo anche la licenza (stessa casa, stesso codice)
     const conLicenza = !completa() && bk.config.licenza && bk.config.licenza.stato === "attiva";

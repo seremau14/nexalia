@@ -1798,14 +1798,35 @@ function htmlBkAuto() {
 const _pannelliBk = pannelli;
 pannelli = function () {
   const P = _pannelliBk();
-  if (P.backup) { const h0 = P.backup.html; P.backup = { ...P.backup, kw: (P.backup.kw || "") + " automatico reinstallazione reinstallare", html: () => { setTimeout(caricaBkAuto, 0); return `<div class="gruppo">Backup automatico</div><div id="nxBkAuto">${htmlBkAuto()}</div><div class="gruppo">Backup su file</div>` + h0(); } }; }
+  if (P.backup) { const h0 = P.backup.html; P.backup = { ...P.backup, kw: (P.backup.kw || "") + " automatico reinstallazione reinstallare", html: () => { setTimeout(caricaBkAuto, 0); setTimeout(caricaBkCloud, 0); return `<div class="gruppo">Backup nel cloud</div><div id="nxBkCloud">${htmlBkCloud()}</div><div class="gruppo">Backup automatico</div><div id="nxBkAuto">${htmlBkAuto()}</div><div class="gruppo">Backup su file</div>` + h0(); } }; }
   return P;
 };
+// ---- backup nel cloud, legato alla licenza (completa)
+let bkCloud = null;
+async function caricaBkCloud() { if (!completa()) return; try { bkCloud = await api("api/backup/cloud"); } catch (e) { bkCloud = { errore: e.message }; } const el = document.getElementById("nxBkCloud"); if (el) el.innerHTML = htmlBkCloud(); }
+function htmlBkCloud() {
+  if (!completa()) return bloccoCompleta("Il backup nel cloud è incluso nella licenza completa", "Le impostazioni della plancia restano al sicuro anche se cambi computer: basta inserire la licenza.");
+  if (!bkCloud) return '<div class="dim">Controllo il cloud…</div>';
+  const q = (d) => new Date(d).toLocaleString("it-IT", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const r = bkCloud.remoto || (bkCloud.ultimo ? { data: bkCloud.ultimo } : null);
+  return `<p class="mut">Ogni notte, e 10 minuti dopo ogni modifica, Nexalia salva una copia cifrata delle impostazioni sul server delle licenze. Se cambi computer o reinstalli Home Assistant, ti basta inserire la licenza: Nexalia ti propone di ripristinare la plancia com'era.</p>
+    ${bkCloud.errore ? `<p class="mut" style="color:var(--rosso)">Ultimo tentativo non riuscito: ${esc(bkCloud.errore)}</p>` : ""}
+    <div class="voce-imp"><div><b>${r ? "Ultimo backup: " + esc(q(r.data)) : "Ancora nessun backup nel cloud"}</b></div></div>
+    <div class="riga"><button class="btn p" data-nx-bk-cloud="salva">Salva ora</button>${r ? `<button class="btn" data-nx-bk-cloud="ripristina">Ripristina dal cloud</button>` : ""}</div>`;
+}
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest("[data-nx-bk-cloud]"); if (!t) return;
+  const azione = t.dataset.nxBkCloud;
+  if (azione === "ripristina" && !confirm("Ripristinare le impostazioni salvate nel cloud? Quelle attuali vengono sostituite.")) return;
+  t.disabled = true;
+  try { const r = await api("api/backup/cloud", { metodo: "POST", corpo: { azione } }); avviso(azione === "salva" ? "Backup salvato nel cloud" : "Plancia ripristinata dal cloud", "ok"); if (azione === "ripristina") { S.cfg = r.config; return carica(); } caricaBkCloud(); }
+  catch (e) { avviso(e.message, "err"); t.disabled = false; }
+});
 function mostraBackupTrovato() {
   const b = S.cfg.backup_trovato; if (!b) return;
   const quando = new Date(b.data).toLocaleString("it-IT", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
   finestra(`<div class="tit"><h2>Ho trovato un backup di Nexalia</h2></div>
-    <p>È del <b>${esc(quando)}</b>. Vuoi ritrovare la plancia com'era: stanze, Casa 3D, home, scenari, impostazioni e licenza?</p>
+    <p>${b.cloud ? "È nel cloud di Nexalia, legato alla tua licenza, ed è" : "È"} del <b>${esc(quando)}</b>. Vuoi ritrovare la plancia com'era: stanze, Casa 3D, home, scenari${b.cloud ? " e impostazioni" : ", impostazioni e licenza"}?</p>
     <p class="mut">Se scegli di partire da zero, il vecchio backup viene sostituito dalle nuove impostazioni.</p>
     <div class="riga" style="margin-top:12px"><span class="spazio"></span><button class="btn" data-nx-bk-trovato="ignora">Parti da zero</button><button class="btn p" data-nx-bk-trovato="ripristina">Ripristina</button></div>`);
 }
@@ -1972,6 +1993,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.36.0", voci: [
+    { licenza: true, tit: "Backup nel cloud", img: "novita/elettrodomestici.webp", testo: "Ogni notte le impostazioni della plancia vengono salvate, cifrate, nel cloud di Nexalia. Se cambi computer o reinstalli Home Assistant ti basta inserire la licenza: Nexalia ti propone di ritrovare la plancia com\u2019era." },
+  ] },
   { v: "1.35.0", voci: [
     { licenza: true, tit: "Procedura guidata", img: "novita/elettrodomestici.webp", testo: "Al primo avvio Nexalia riconosce da sola luci, tapparelle, prese ed elettrodomestici, accende le sezioni giuste e prepara le card degli elettrodomestici. Puoi rifarla quando vuoi da Impostazioni › Procedura guidata." },
   ] },
