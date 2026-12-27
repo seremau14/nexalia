@@ -1972,6 +1972,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.35.0", voci: [
+    { licenza: true, tit: "Procedura guidata", img: "novita/elettrodomestici.webp", testo: "Al primo avvio Nexalia riconosce da sola luci, tapparelle, prese ed elettrodomestici, accende le sezioni giuste e prepara le card degli elettrodomestici. Puoi rifarla quando vuoi da Impostazioni › Procedura guidata." },
+  ] },
   { v: "1.34.0", voci: [
     { licenza: true, tit: "Sale e brillantante", img: "novita/elettrodomestici.webp", testo: "La card della lavastoviglie mostra se sale e brillantante ci sono o sono finiti. Quando finiscono ti arriva un avviso per ricordarti di aggiungerli." },
   ] },

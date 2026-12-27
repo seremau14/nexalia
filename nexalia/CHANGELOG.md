@@ -1,5 +1,8 @@
 # Novità
 
+## 1.35.0
+- Procedura guidata (licenza completa): al primo avvio Nexalia riconosce da sola luci, tapparelle, prese ed elettrodomestici, propone le sezioni da mostrare e prepara le card degli elettrodomestici. Si può rifare da Impostazioni › Procedura guidata.
+
 ## 1.34.1
 - Correzione: la Casa 3D è molto più fluida sui tablet. La casa non viene più ricostruita a ogni fotogramma, mentre la giri o la ingrandisci disegna una versione leggera e appena ti fermi torna con tutti i dettagli.
 

@@ -1264,3 +1264,18 @@ body .ps-griglia .tessere>.tess{width:100%;min-width:0}
 .nxd-scorte span.manca{background:rgba(255,122,112,.18);color:#FF7A70;animation:nxdManca 2s ease-in-out infinite}
 @keyframes nxdManca{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.nxd-scorte span.manca{animation:none}}
+
+/* procedura guidata */
+.gd-punti{display:flex;gap:6px;margin:-4px 0 14px}
+.gd-punti i{flex:1;height:4px;border-radius:4px;background:var(--line2,#2A3644)}
+.gd-punti i.on{background:var(--blu,#5AB0FF)}.gd-punti i.fatto{background:#4CC38A}
+.gd-trovati{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:4px 0 16px}
+.gd-trovati div{background:var(--card2,#141C27);border:1px solid var(--line2,#2A3644);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.gd-trovati b{font-size:26px;line-height:1.1}.gd-trovati span{font-size:13px;color:var(--mut,#9AA6B2)}
+.gd-sez{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.gd-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--line2,#2A3644);background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer;opacity:.6}
+.gd-chip.on{background:rgba(90,176,255,.16);border-color:var(--blu,#5AB0FF);opacity:1}
+.gd-chip em{font-style:normal;font-size:12px;font-weight:700;background:var(--card2,#141C27);border-radius:10px;padding:1px 7px}
+.gd-el{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto}
+.gd-riga{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line2,#2A3644);border-radius:12px;cursor:pointer}
+.gd-riga input{width:20px;height:20px}.gd-riga small{display:block;color:var(--mut,#9AA6B2);font-size:13px}
