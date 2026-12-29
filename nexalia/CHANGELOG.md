@@ -1,5 +1,8 @@
 # Novità
 
+## 1.38.1
+- Tolte le funzioni sperimentali della 1.38.0.
+
 ## 1.37.0
 - Timer da cucina a voce (licenza completa): «Ehi Nexalia, imposta un timer di 10 minuti». La plancia mostra il conto alla rovescia grande con +1 minuto, pausa e annulla; quando scade lo schermo lampeggia e il satellite vocale lo annuncia. Si può anche chiedere «quanto manca?» o «annulla il timer».
 
