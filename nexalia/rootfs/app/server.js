@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.37.0";
+const VERSIONE = "1.38.0";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -314,6 +314,7 @@ function collegaHA() {
           setTimeout(() => { try { controllaUscita(); controllaAllarme(); controllaConsumi(); } catch (e) {} }, 8000);
           setTimeout(() => comandiRapidiVoce().catch(() => {}), 10000);
           setTimeout(() => preparaTimerVoce().catch((e) => log("Timer a voce:", e.message)), 14000);
+          setTimeout(() => preparaAssistenteVoce().catch((e) => log("Assistente a voce:", e.message)), 18000);
           setTimeout(() => aggiornaAllerteMeteo().catch(() => {}), 12000);
         } catch (e) { log("Iscrizione eventi fallita:", e.message); }
       } else if (msg.type === "auth_invalid") { log("Token di Home Assistant rifiutato:", msg.message || ""); }
@@ -1009,6 +1010,122 @@ async function preparaTimerVoce() {
   log("Timer da cucina a voce pronto");
 }
 
+// ------------------------------------------------------------------ sveglia, promemoria, lista della spesa e meteo a voce (licenza completa)
+// Come il timer: frasi scritte una per una (Speech-to-Phrase non accetta parti libere), aiutanti creati da Nexalia.
+const ASSIST_VOCE_V = "assist-voce v1";
+const SPESA = ["latte", "pane", "uova", "burro", "zucchero", "sale", "caffè", "tè", "acqua", "vino", "birra", "pasta", "riso", "farina", "olio", "aceto", "pomodori", "passata di pomodoro", "patate", "cipolle", "aglio", "insalata", "carote", "zucchine", "melanzane", "peperoni", "mele", "banane", "arance", "limoni", "pere", "fragole", "uva", "pollo", "carne macinata", "bistecche", "salsiccia", "prosciutto", "prosciutto cotto", "salame", "mozzarella", "parmigiano", "formaggio", "yogurt", "panna", "pesce", "tonno", "biscotti", "fette biscottate", "marmellata", "nutella", "cereali", "crackers", "grissini", "succo di frutta", "legumi", "ceci", "fagioli", "piselli", "surgelati", "gelato", "pizza", "detersivo", "detersivo per piatti", "pastiglie per lavastoviglie", "sale per lavastoviglie", "brillantante", "ammorbidente", "candeggina", "carta igienica", "scottex", "tovaglioli", "sacchetti della spazzatura", "shampoo", "bagnoschiuma", "dentifricio", "sapone", "deodorante", "pannolini", "cibo per il cane", "cibo per il gatto", "pile", "lampadine"];
+const COMPITI = ["ritirare il bucato", "stendere i panni", "prendere le medicine", "spegnere il forno", "togliere la pasta", "buttare la spazzatura", "portare fuori il cane", "uscire", "prendere i bambini", "comprare il pane", "pagare le bollette", "innaffiare le piante", "scongelare la carne", "mettere in carica il telefono", "chiudere le finestre", "fare la lavatrice", "avviare la lavastoviglie", "controllare il forno", "fare la spesa", "chiamare il dottore"];
+const oraParola = (h) => (h === 1 ? "all'una" : "alle " + h);
+async function preparaAssistenteVoce() {
+  if (!completa() || !ha.pronto) return;
+  // aiutanti: sveglia (ora + attiva + suona) e lista dei promemoria
+  const dt = await wsChiama({ type: "input_datetime/list" }).catch(() => []);
+  if (!dt.some((x) => x.id === "nexalia_sveglia")) await wsChiama({ type: "input_datetime/create", name: "Nexalia sveglia", has_date: false, has_time: true, icon: "mdi:alarm" });
+  const ib = await wsChiama({ type: "input_boolean/list" }).catch(() => []);
+  if (!ib.some((x) => x.id === "nexalia_sveglia_attiva")) await wsChiama({ type: "input_boolean/create", name: "Nexalia sveglia attiva", icon: "mdi:alarm-check" });
+  if (!ib.some((x) => x.id === "nexalia_sveglia_suona")) await wsChiama({ type: "input_boolean/create", name: "Nexalia sveglia suona", icon: "mdi:alarm-bell" });
+  const todo = await wsChiama({ type: "config_entries/get", domain: "local_todo" }).catch(() => []);
+  if (!todo.some((e) => /promemoria nexalia/i.test(e.title))) {
+    const f = await haRest("POST", "/api/config/config_entries/flow", { handler: "local_todo" });
+    if (f && f.flow_id) await haRest("POST", "/api/config/config_entries/flow/" + f.flow_id, { todo_list_name: "Promemoria Nexalia" });
+  }
+  const id = "nexalia_assistente_voce";
+  const att = await haRest("GET", "/api/config/automation/config/" + id).catch(() => null);
+  if (att && att.description === ASSIST_VOCE_V) return;
+  const lista = Object.keys(ha.stati).find((k) => k === "todo.shopping_list" || k === "todo.lista_della_spesa") || Object.keys(ha.stati).find((k) => k.startsWith("todo.") && /spesa|shopping/.test(k)) || "todo.shopping_list";
+  const meteo = meteoEntita() || "weather.home";
+  // frasi
+  const sveglia = [];
+  for (let h = 1; h <= 23; h++) for (const m of ["svegliami", "metti la sveglia", "imposta la sveglia", "sveglia"]) for (const q of ["", " e 15", " e un quarto", " e 30", " e mezza", " e 45"]) sveglia.push(`${m} ${oraParola(h)}${q}`);
+  const prom = [];
+  for (const c of COMPITI) {
+    for (let h = 1; h <= 23; h++) { prom.push(`ricordami ${oraParola(h)} di ${c}`); prom.push(`ricordami ${oraParola(h)} e 30 di ${c}`); }
+    for (const n of [5, 10, 15, 20, 30, 45, 60]) { prom.push(`ricordami tra ${n} minuti di ${c}`); prom.push(`ricordami fra ${n} minuti di ${c}`); }
+    prom.push(`ricordami tra un'ora di ${c}`);
+  }
+  const spesa = [];
+  for (const p of SPESA) for (const m of ["aggiungi", "metti"]) for (const d of ["alla lista della spesa", "nella lista della spesa", "alla spesa"]) spesa.push(`${m} ${p} ${d}`);
+  const T = String.raw;
+  const leggiOra = T`{% set t = trigger.sentence | lower %}{% set nn = t | regex_findall('(\\d+)') %}{% set h = 1 if "all'una" in t else (nn[0] | int(0)) %}{% set m = (nn[1] | int(0)) if nn | count > 1 else (30 if 'mezza' in t else (15 if 'quarto' in t else 0)) %}`;
+  const cfg = {
+    id, alias: "Nexalia · sveglia, promemoria, spesa e meteo a voce", description: ASSIST_VOCE_V, mode: "parallel", max: 20,
+    triggers: [
+      { trigger: "conversation", command: sveglia, id: "sveglia" },
+      { trigger: "conversation", command: ["spegni la sveglia", "ferma la sveglia", "stop sveglia", "basta sveglia", "sono sveglio", "sono sveglia"], id: "sveglia_stop" },
+      { trigger: "conversation", command: ["posponi la sveglia", "ancora cinque minuti", "ancora 5 minuti", "rimanda la sveglia"], id: "sveglia_posponi" },
+      { trigger: "conversation", command: ["annulla la sveglia", "togli la sveglia", "cancella la sveglia", "disattiva la sveglia"], id: "sveglia_annulla" },
+      { trigger: "conversation", command: ["a che ora è la sveglia", "a che ora suona la sveglia", "quando suona la sveglia"], id: "sveglia_quando" },
+      { trigger: "time", at: "input_datetime.nexalia_sveglia", id: "sveglia_ora" },
+      { trigger: "conversation", command: prom, id: "promemoria" },
+      { trigger: "conversation", command: ["quali promemoria ho", "che promemoria ho", "leggi i promemoria"], id: "promemoria_lista" },
+      { trigger: "time_pattern", minutes: "/1", id: "promemoria_controllo" },
+      { trigger: "conversation", command: spesa, id: "spesa" },
+      { trigger: "conversation", command: ["cosa c'è nella lista della spesa", "leggi la lista della spesa", "cosa devo comprare", "cosa manca nella spesa"], id: "spesa_leggi" },
+      { trigger: "conversation", command: ["svuota la lista della spesa", "cancella la lista della spesa"], id: "spesa_svuota" },
+      { trigger: "conversation", command: ["che tempo fa", "che tempo fa oggi", "com'è il tempo", "previsioni del tempo", "che tempo farà oggi", "piove oggi"], id: "meteo_oggi" },
+      { trigger: "conversation", command: ["che tempo fa domani", "che tempo farà domani", "previsioni per domani", "piove domani", "com'è il tempo domani"], id: "meteo_domani" },
+    ],
+    conditions: [],
+    variables: { lista, meteo, nomi_meteo: { "clear-night": "sereno", cloudy: "nuvoloso", exceptional: "tempo eccezionale", fog: "nebbia", hail: "grandine", lightning: "temporali", "lightning-rainy": "temporali con pioggia", partlycloudy: "poco nuvoloso", pouring: "pioggia forte", rainy: "pioggia", snowy: "neve", "snowy-rainy": "pioggia mista a neve", sunny: "sole", windy: "vento", "windy-variant": "vento e nuvole" } },
+    actions: [{ choose: [
+      { conditions: [{ condition: "trigger", id: "sveglia" }], sequence: [
+        { variables: { hh: leggiOra + "{{ h }}", mm: leggiOra + "{{ m }}" } },
+        { action: "input_datetime.set_datetime", target: { entity_id: "input_datetime.nexalia_sveglia" }, data: { time: "{{ '%02d:%02d:00' | format(hh | int, mm | int) }}" } },
+        { action: "input_boolean.turn_on", target: { entity_id: "input_boolean.nexalia_sveglia_attiva" } },
+        { set_conversation_response: "Sveglia impostata alle {{ hh }}{{ ':%02d' | format(mm | int) if mm | int else '' }}" } ] },
+      { conditions: [{ condition: "trigger", id: "sveglia_stop" }], sequence: [
+        { action: "input_boolean.turn_off", target: { entity_id: "input_boolean.nexalia_sveglia_suona" } }, { set_conversation_response: "Buona giornata!" } ] },
+      { conditions: [{ condition: "trigger", id: "sveglia_posponi" }], sequence: [
+        { action: "input_boolean.turn_off", target: { entity_id: "input_boolean.nexalia_sveglia_suona" } },
+        { action: "input_datetime.set_datetime", target: { entity_id: "input_datetime.nexalia_sveglia" }, data: { time: "{{ (now() + timedelta(minutes=5)).strftime('%H:%M:00') }}" } },
+        { action: "input_boolean.turn_on", target: { entity_id: "input_boolean.nexalia_sveglia_attiva" } },
+        { set_conversation_response: "Va bene, ti risveglio tra cinque minuti" } ] },
+      { conditions: [{ condition: "trigger", id: "sveglia_annulla" }], sequence: [
+        { action: "input_boolean.turn_off", target: { entity_id: ["input_boolean.nexalia_sveglia_attiva", "input_boolean.nexalia_sveglia_suona"] } }, { set_conversation_response: "Sveglia annullata" } ] },
+      { conditions: [{ condition: "trigger", id: "sveglia_quando" }], sequence: [
+        { set_conversation_response: "{% if is_state('input_boolean.nexalia_sveglia_attiva', 'on') %}La sveglia suona alle {{ states('input_datetime.nexalia_sveglia')[:5] }}{% else %}Non c'è nessuna sveglia impostata{% endif %}" } ] },
+      { conditions: [{ condition: "trigger", id: "sveglia_ora" }, { condition: "state", entity_id: "input_boolean.nexalia_sveglia_attiva", state: "on" }], sequence: [
+        { action: "input_boolean.turn_off", target: { entity_id: "input_boolean.nexalia_sveglia_attiva" } },
+        { action: "input_boolean.turn_on", target: { entity_id: "input_boolean.nexalia_sveglia_suona" } },
+        { repeat: { sequence: [
+          { action: "assist_satellite.announce", target: { entity_id: "{{ states.assist_satellite | map(attribute='entity_id') | list }}" }, data: { message: "Buongiorno! Sono le {{ now().strftime('%H:%M') }}, è ora di alzarsi." }, continue_on_error: true },
+          { wait_template: "{{ is_state('input_boolean.nexalia_sveglia_suona', 'off') }}", timeout: "00:00:40" } ],
+          while: [{ condition: "state", entity_id: "input_boolean.nexalia_sveglia_suona", state: "on" }, { condition: "template", value_template: "{{ repeat.index <= 10 }}" }] } },
+        { action: "input_boolean.turn_off", target: { entity_id: "input_boolean.nexalia_sveglia_suona" } } ] },
+      { conditions: [{ condition: "trigger", id: "promemoria" }], sequence: [
+        { variables: { cosa: "{% set t = trigger.sentence | lower %}{{ (t.split(' di ')[1:] | join(' di ')) }}",
+          quando: T`{% set t = trigger.sentence | lower %}{% set nn = t | regex_findall('(\\d+)') %}{% if ' tra ' in t or ' fra ' in t %}{{ (now() + timedelta(minutes=(60 if "un'ora" in t else nn[0] | int(10)))).strftime('%Y-%m-%d %H:%M:00') }}{% else %}{% set h = 1 if "all'una" in t else nn[0] | int(0) %}{% set m = 30 if ' e 30' in t else 0 %}{% set d = now().replace(hour=h, minute=m, second=0, microsecond=0) %}{{ (d if d > now() else d + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:00') }}{% endif %}` } },
+        { action: "todo.add_item", target: { entity_id: "todo.promemoria_nexalia" }, data: { item: "{{ cosa }}", due_datetime: "{{ quando }}" } },
+        { set_conversation_response: "Va bene, ti ricorderò di {{ cosa }} {{ 'oggi' if quando[:10] == now().strftime('%Y-%m-%d') else 'domani' }} alle {{ quando[11:16] }}" } ] },
+      { conditions: [{ condition: "trigger", id: "promemoria_lista" }], sequence: [
+        { action: "todo.get_items", target: { entity_id: "todo.promemoria_nexalia" }, data: { status: "needs_action" }, response_variable: "r" },
+        { set_conversation_response: "{% set v = r['todo.promemoria_nexalia']['items'] %}{% if v | count == 0 %}Non hai promemoria{% else %}Hai {{ v | count }} promemoria: {% for i in v %}{{ i.summary }}{{ ' alle ' ~ i.due[11:16] if i.due is defined and i.due | length > 10 else '' }}{{ ', ' if not loop.last else '' }}{% endfor %}{% endif %}" } ] },
+      { conditions: [{ condition: "trigger", id: "promemoria_controllo" }, { condition: "template", value_template: "{{ states('todo.promemoria_nexalia') | int(0) > 0 }}" }], sequence: [
+        { action: "todo.get_items", target: { entity_id: "todo.promemoria_nexalia" }, data: { status: "needs_action" }, response_variable: "r" },
+        { repeat: { for_each: "{{ r['todo.promemoria_nexalia']['items'] | selectattr('due', 'defined') | selectattr('due', 'le', now().isoformat()) | list }}", sequence: [
+          { action: "assist_satellite.announce", target: { entity_id: "{{ states.assist_satellite | map(attribute='entity_id') | list }}" }, data: { message: "Promemoria: {{ repeat.item.summary }}" }, continue_on_error: true },
+          { action: "todo.update_item", target: { entity_id: "todo.promemoria_nexalia" }, data: { item: "{{ repeat.item.uid }}", status: "completed" } } ] } } ] },
+      { conditions: [{ condition: "trigger", id: "spesa" }], sequence: [
+        { variables: { cosa: T`{{ trigger.sentence | lower | regex_replace('^(aggiungi|metti) ', '') | regex_replace(' (alla lista della spesa|nella lista della spesa|alla spesa)$', '') }}` } },
+        { action: "todo.add_item", target: { entity_id: "{{ lista }}" }, data: { item: "{{ cosa[:1] | upper ~ cosa[1:] }}" } },
+        { set_conversation_response: "Ho aggiunto {{ cosa }} alla lista della spesa" } ] },
+      { conditions: [{ condition: "trigger", id: "spesa_leggi" }], sequence: [
+        { action: "todo.get_items", target: { entity_id: "{{ lista }}" }, data: { status: "needs_action" }, response_variable: "r" },
+        { set_conversation_response: "{% set v = r[lista]['items'] %}{% if v | count == 0 %}La lista della spesa è vuota{% else %}Nella lista della spesa ci sono: {{ v | map(attribute='summary') | join(', ') | lower }}{% endif %}" } ] },
+      { conditions: [{ condition: "trigger", id: "spesa_svuota" }], sequence: [
+        { action: "todo.get_items", target: { entity_id: "{{ lista }}" }, response_variable: "r" },
+        { if: [{ condition: "template", value_template: "{{ r[lista]['items'] | count > 0 }}" }], then: [{ action: "todo.remove_item", target: { entity_id: "{{ lista }}" }, data: { item: "{{ r[lista]['items'] | map(attribute='uid') | list }}" } }] },
+        { set_conversation_response: "Ho svuotato la lista della spesa" } ] },
+      { conditions: [{ condition: "trigger", id: ["meteo_oggi", "meteo_domani"] }], sequence: [
+        { action: "weather.get_forecasts", target: { entity_id: "{{ meteo }}" }, data: { type: "daily" }, response_variable: "f" },
+        { variables: { g: "{{ 1 if trigger.id == 'meteo_domani' else 0 }}" } },
+        { set_conversation_response: "{% set v = f[meteo]['forecast'] %}{% if v | count > g | int %}{% set d = v[g | int] %}{{ 'Domani' if g | int else 'Oggi' }} {{ nomi_meteo.get(d.condition, d.condition) }}, massima {{ d.temperature | round(0) | int }} gradi{{ ', minima ' ~ (d.templow | round(0) | int) ~ ' gradi' if d.templow is defined else '' }}{{ ', probabilità di pioggia ' ~ d.precipitation_probability ~ ' per cento' if d.precipitation_probability is defined and d.precipitation_probability | int >= 30 else '' }}.{% else %}Non ho le previsioni in questo momento{% endif %}" } ] },
+    ] }],
+  };
+  await haRest("POST", "/api/config/automation/config/" + id, cfg);
+  log("Sveglia, promemoria, spesa e meteo a voce pronti");
+}
+
 async function comandiRapidiVoce() {
   const on = (config.assist || {}).rapidi !== false;
   const l = await wsChiama({ type: "assist_pipeline/pipeline/list" });
@@ -1479,7 +1596,7 @@ async function api(req, res, p) {
     annota({ tipo: "fatto", icona: "freccia", titolo: "Plancia ripristinata dal backup del " + new Date(bk.data).toLocaleDateString("it-IT") });
     return json(res, { ok: true, config: configPubblica() });
   }
-  if (p === "/api/licenza/attiva" && req.method === "POST") { const b = await corpo(req); const r = await attivaLicenza(b.codice); if (r.ok) setTimeout(() => preparaTimerVoce().catch(() => {}), 2000); inviaSSE("config", configPubblica()); return json(res, r, r.ok ? 200 : 400); }
+  if (p === "/api/licenza/attiva" && req.method === "POST") { const b = await corpo(req); const r = await attivaLicenza(b.codice); if (r.ok) { setTimeout(() => preparaTimerVoce().catch(() => {}), 2000); setTimeout(() => preparaAssistenteVoce().catch(() => {}), 5000); } inviaSSE("config", configPubblica()); return json(res, r, r.ok ? 200 : 400); }
   if (p === "/api/licenza/disattiva" && req.method === "POST") { const r = await disattivaLicenza(); inviaSSE("config", configPubblica()); return json(res, r); }
   if (p === "/api/licenza/verifica" && req.method === "POST") { await verificaLicenza(); inviaSSE("config", configPubblica()); return json(res, { ok: true, config: configPubblica(), tunnel: tunnelStato }); }
   if (p === "/api/aggiornamenti" && req.method === "POST") { await controllaAggiornamenti(); return json(res, { ok: true, aggiornamento }); }

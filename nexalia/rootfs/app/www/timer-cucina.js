@@ -1,4 +1,4 @@
-// ================================================================== Timer da cucina, licenza completa
+// ================================================================== Timer da cucina e sveglia, licenza completa
 // «Ehi Nexalia, imposta un timer di 10 minuti»: il server prepara il timer di Home Assistant e i comandi vocali,
 // qui la plancia mostra il conto alla rovescia grande, con +1 minuto, pausa e annulla. Quando scade lo schermo
 // lampeggia «Tempo scaduto» finché qualcuno non tocca OK (o per due minuti).
@@ -84,4 +84,39 @@
 @keyframes nxtm-lamp{50%{opacity:.25}}`;
   document.head.appendChild(css);
   setInterval(() => { try { giro(); } catch (e) {} }, 250);
+
+  // ---------------------------------------------------------------- sveglia che suona: «Spegni» o «Tra 5 minuti»
+  const SUONA = "input_boolean.nexalia_sveglia_suona";
+  let sv = null;
+  function giroSveglia() {
+    if (typeof S === "undefined" || !S.stati || typeof completa !== "function") return;
+    const s = st(SUONA), on = completa() && s && s.state === "on";
+    if (!on) { if (sv) sv.hidden = true; return; }
+    if (!sv) {
+      sv = document.createElement("div"); sv.id = "nx-sveglia"; sv.setAttribute("role", "alertdialog"); sv.setAttribute("aria-label", "Sveglia");
+      sv.innerHTML = `<div class="nxtm-box"><div class="nxtm-tit">Buongiorno!</div><div class="nxtm-ora"></div><div class="nxtm-tasti"><button data-nxsv="posponi">Tra 5 minuti</button><button data-nxsv="spegni" class="spegni">Spegni</button></div></div>`;
+      document.body.appendChild(sv);
+      sv.addEventListener("click", async (e) => {
+        const b = e.target.closest("[data-nxsv]"); if (!b) return;
+        await chiama("input_boolean", "turn_off", { entity_id: SUONA });
+        if (b.dataset.nxsv === "posponi") {
+          const d = new Date(Date.now() + 5 * 60000), p = (n) => String(n).padStart(2, "0");
+          await chiama("input_datetime", "set_datetime", { entity_id: "input_datetime.nexalia_sveglia", time: p(d.getHours()) + ":" + p(d.getMinutes()) + ":00" });
+          await chiama("input_boolean", "turn_on", { entity_id: "input_boolean.nexalia_sveglia_attiva" });
+        }
+        sv.hidden = true;
+      });
+    }
+    sv.hidden = false;
+    sv.querySelector(".nxtm-ora").textContent = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+  }
+  css.textContent += `
+#nx-sveglia{position:fixed;inset:0;z-index:901;display:flex;align-items:center;justify-content:center;background:rgba(6,9,13,.88)}
+#nx-sveglia[hidden]{display:none}
+#nx-sveglia .nxtm-tit{color:var(--ambra)}
+#nx-sveglia .nxtm-ora{animation:nxtm-lamp 1.4s ease-in-out infinite}
+#nx-sveglia .nxtm-tasti{display:flex;gap:12px;justify-content:center}
+#nx-sveglia button{min-height:64px;min-width:150px;padding:0 22px;border-radius:14px;border:1px solid var(--line2);background:var(--card2);font-weight:650;font-size:20px}
+#nx-sveglia button.spegni{background:var(--ambra);border-color:var(--ambra);color:#1A1205}`;
+  setInterval(() => { try { giroSveglia(); } catch (e) {} }, 500);
 })();

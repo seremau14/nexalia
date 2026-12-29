@@ -1,5 +1,8 @@
 # Novità
 
+## 1.38.0
+- Sveglia, promemoria, lista della spesa e meteo a voce (licenza completa): «svegliami alle 7 e mezza», «ricordami alle 18 di ritirare il bucato», «aggiungi latte alla lista della spesa», «che tempo fa domani?». Quando suona la sveglia la plancia mostra «Spegni» e «Tra 5 minuti»; i promemoria vengono annunciati dal satellite vocale all'ora giusta.
+
 ## 1.37.0
 - Timer da cucina a voce (licenza completa): «Ehi Nexalia, imposta un timer di 10 minuti». La plancia mostra il conto alla rovescia grande con +1 minuto, pausa e annulla; quando scade lo schermo lampeggia e il satellite vocale lo annuncia. Si può anche chiedere «quanto manca?» o «annulla il timer».
 

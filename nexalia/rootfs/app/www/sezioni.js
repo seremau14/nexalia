@@ -1993,6 +1993,9 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
+  { v: "1.38.0", voci: [
+    { licenza: true, tit: "Sveglia, promemoria, spesa e meteo a voce", img: "novita/elettrodomestici.webp", testo: "Di' «svegliami alle 7 e mezza», «ricordami alle 18 di ritirare il bucato», «aggiungi latte alla lista della spesa» o «che tempo fa domani?». Quando suona la sveglia sulla plancia trovi Spegni e Tra 5 minuti." },
+  ] },
   { v: "1.37.0", voci: [
     { licenza: true, tit: "Timer da cucina a voce", img: "novita/elettrodomestici.webp", testo: "Di' «Ehi Nexalia, imposta un timer di 10 minuti»: sulla plancia compare il conto alla rovescia grande, con +1 minuto, pausa e annulla. Quando scade lo schermo lampeggia e Nexalia te lo dice. Puoi chiedere anche «quanto manca?» o «annulla il timer»." },
   ] },
