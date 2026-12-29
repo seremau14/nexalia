@@ -1993,9 +1993,6 @@ document.addEventListener("click", async (ev) => {
 
 // ================================================================== Novità dopo ogni aggiornamento
 const NOVITA = [
-  { v: "1.37.0", voci: [
-    { licenza: true, tit: "Timer da cucina a voce", img: "novita/elettrodomestici.webp", testo: "Di' «Ehi Nexalia, imposta un timer di 10 minuti»: sulla plancia compare il conto alla rovescia grande, con +1 minuto, pausa e annulla. Quando scade lo schermo lampeggia e Nexalia te lo dice. Puoi chiedere anche «quanto manca?» o «annulla il timer»." },
-  ] },
   { v: "1.36.0", voci: [
     { licenza: true, tit: "Backup nel cloud", img: "novita/elettrodomestici.webp", testo: "Ogni notte le impostazioni della plancia vengono salvate, cifrate, nel cloud di Nexalia. Se cambi computer o reinstalli Home Assistant ti basta inserire la licenza: Nexalia ti propone di ritrovare la plancia com\u2019era." },
   ] },

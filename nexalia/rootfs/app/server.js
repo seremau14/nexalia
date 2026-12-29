@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.38.1";
+const VERSIONE = "1.38.2";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -313,7 +313,6 @@ function collegaHA() {
           await caricaRegistri();
           setTimeout(() => { try { controllaUscita(); controllaAllarme(); controllaConsumi(); } catch (e) {} }, 8000);
           setTimeout(() => comandiRapidiVoce().catch(() => {}), 10000);
-          setTimeout(() => preparaTimerVoce().catch((e) => log("Timer a voce:", e.message)), 14000);
           setTimeout(() => aggiornaAllerteMeteo().catch(() => {}), 12000);
         } catch (e) { log("Iscrizione eventi fallita:", e.message); }
       } else if (msg.type === "auth_invalid") { log("Token di Home Assistant rifiutato:", msg.message || ""); }
@@ -963,51 +962,6 @@ function corpo(req, max = 2e6) {
 
 // comandi rapidi anche a voce (Echo, satelliti): negli assistenti vocali che usano un agente AI,
 // Home Assistant prova prima i suoi comandi (accendi, spegni, alza, abbassa) e chiama l'AI solo se serve
-// ------------------------------------------------------------------ timer da cucina a voce (licenza completa)
-// «Ehi Nexalia, imposta un timer di 10 minuti»: un timer di Home Assistant (timer.nexalia_cucina) e un'automazione
-// con le frasi scritte una per una, così le riconosce anche Speech-to-Phrase (che non accetta frasi con parti libere).
-// La plancia mostra il conto alla rovescia grande (timer-cucina.js); quando scade lo annuncia sui satelliti vocali.
-const TIMER_VOCE_V = "timer-voce v1";
-async function preparaTimerVoce() {
-  if (!completa() || !ha.pronto) return;
-  const l = await wsChiama({ type: "timer/list" }).catch(() => null);
-  if (!Array.isArray(l)) return;
-  if (!ha.stati["timer.nexalia_cucina"] && !l.some((t) => t.id === "nexalia_cucina" || t.name === "Nexalia cucina"))
-    await wsChiama({ type: "timer/create", name: "Nexalia cucina", icon: "mdi:timer-outline", duration: "00:10:00", restore: true });
-  const id = "nexalia_timer_cucina";
-  const att = await haRest("GET", "/api/config/automation/config/" + id).catch(() => null);
-  if (att && att.description === TIMER_VOCE_V) return;
-  const frasi = [];
-  const modi = ["imposta un timer di", "metti un timer di", "timer di", "timer"];
-  for (let n = 2; n <= 60; n++) for (const m of modi) frasi.push(`${m} ${n} minuti`);
-  for (const m of modi) frasi.push(`${m} un minuto`, `${m} 1 minuto`, `${m} mezz'ora`, `${m} un'ora`, `${m} 30 secondi`, `${m} 90 minuti`, `${m} due ore`);
-  const durata = "{% set t = trigger.sentence | lower %}{% set n = (t | regex_findall_index('(\\\\d+)') | int(0)) if t is search('\\\\d') else 0 %}"
-    + "{% if 'secondi' in t %}{% set sec = n %}{% elif 'mezz' in t %}{% set sec = 1800 %}{% elif 'due ore' in t %}{% set sec = 7200 %}{% elif \"un'ora\" in t %}{% set sec = 3600 %}{% elif 'un minuto' in t %}{% set sec = 60 %}{% else %}{% set sec = n * 60 %}{% endif %}";
-  const cfg = {
-    id, alias: "Nexalia · timer da cucina a voce", description: TIMER_VOCE_V, mode: "parallel",
-    triggers: [
-      { trigger: "conversation", command: frasi, id: "avvia" },
-      { trigger: "conversation", command: ["annulla il timer", "ferma il timer", "cancella il timer", "spegni il timer", "togli il timer"], id: "annulla" },
-      { trigger: "conversation", command: ["quanto manca al timer", "quanto manca", "quanto tempo manca", "quanto manca alla fine del timer"], id: "manca" },
-      { trigger: "event", event_type: "timer.finished", event_data: { entity_id: "timer.nexalia_cucina" }, id: "fine" },
-    ],
-    conditions: [],
-    actions: [{ choose: [
-      { conditions: [{ condition: "trigger", id: "avvia" }], sequence: [
-        { variables: { sec: durata + "{{ sec }}" } },
-        { action: "timer.start", target: { entity_id: "timer.nexalia_cucina" }, data: { duration: "{{ '%02d:%02d:%02d' | format(sec // 3600, (sec % 3600) // 60, sec % 60) }}" } },
-        { set_conversation_response: "{% if sec < 60 %}Timer di {{ sec }} secondi avviato{% elif sec % 3600 == 0 %}Timer di {{ (sec // 3600) }} {{ 'ora' if sec == 3600 else 'ore' }} avviato{% elif sec == 60 %}Timer di un minuto avviato{% else %}Timer di {{ sec // 60 }} minuti avviato{% endif %}" } ] },
-      { conditions: [{ condition: "trigger", id: "annulla" }], sequence: [
-        { action: "timer.cancel", target: { entity_id: "timer.nexalia_cucina" } }, { set_conversation_response: "Timer annullato" } ] },
-      { conditions: [{ condition: "trigger", id: "manca" }], sequence: [
-        { set_conversation_response: "{% set s = states.timer.nexalia_cucina %}{% if s is none or s.state == 'idle' %}Non c'è nessun timer attivo{% else %}{% set r = ((as_timestamp(s.attributes.finishes_at) - as_timestamp(now())) if s.state == 'active' else (s.attributes.remaining.split(':')[0]|int*3600 + s.attributes.remaining.split(':')[1]|int*60 + s.attributes.remaining.split(':')[2]|int)) | int %}{% if r < 60 %}Mancano {{ r }} secondi{% elif r < 120 %}Manca un minuto e {{ r % 60 }} secondi{% else %}Mancano {{ r // 60 }} minuti{% endif %}{% endif %}" } ] },
-      { conditions: [{ condition: "trigger", id: "fine" }], sequence: [
-        { action: "assist_satellite.announce", target: { entity_id: "{{ states.assist_satellite | map(attribute='entity_id') | list }}" }, data: { message: "Il tempo è scaduto" }, continue_on_error: true } ] },
-    ] }],
-  };
-  await haRest("POST", "/api/config/automation/config/" + id, cfg);
-  log("Timer da cucina a voce pronto");
-}
 
 async function comandiRapidiVoce() {
   const on = (config.assist || {}).rapidi !== false;
@@ -1479,7 +1433,7 @@ async function api(req, res, p) {
     annota({ tipo: "fatto", icona: "freccia", titolo: "Plancia ripristinata dal backup del " + new Date(bk.data).toLocaleDateString("it-IT") });
     return json(res, { ok: true, config: configPubblica() });
   }
-  if (p === "/api/licenza/attiva" && req.method === "POST") { const b = await corpo(req); const r = await attivaLicenza(b.codice); if (r.ok) setTimeout(() => preparaTimerVoce().catch(() => {}), 2000); inviaSSE("config", configPubblica()); return json(res, r, r.ok ? 200 : 400); }
+  if (p === "/api/licenza/attiva" && req.method === "POST") { const b = await corpo(req); const r = await attivaLicenza(b.codice); inviaSSE("config", configPubblica()); return json(res, r, r.ok ? 200 : 400); }
   if (p === "/api/licenza/disattiva" && req.method === "POST") { const r = await disattivaLicenza(); inviaSSE("config", configPubblica()); return json(res, r); }
   if (p === "/api/licenza/verifica" && req.method === "POST") { await verificaLicenza(); inviaSSE("config", configPubblica()); return json(res, { ok: true, config: configPubblica(), tunnel: tunnelStato }); }
   if (p === "/api/aggiornamenti" && req.method === "POST") { await controllaAggiornamenti(); return json(res, { ok: true, aggiornamento }); }
