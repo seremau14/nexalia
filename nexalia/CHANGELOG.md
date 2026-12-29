@@ -1,5 +1,8 @@
 # Novità
 
+## 1.37.0
+- Timer da cucina a voce (licenza completa): «Ehi Nexalia, imposta un timer di 10 minuti». La plancia mostra il conto alla rovescia grande con +1 minuto, pausa e annulla; quando scade lo schermo lampeggia e il satellite vocale lo annuncia. Si può anche chiedere «quanto manca?» o «annulla il timer».
+
 ## 1.36.0
 - Backup nel cloud (licenza completa): ogni notte, e 10 minuti dopo ogni modifica, le impostazioni della plancia vengono salvate cifrate sul server delle licenze. Su un computer nuovo basta inserire la licenza: Nexalia propone di ripristinare la plancia com'era. In Impostazioni › Backup ci sono «Salva ora» e «Ripristina dal cloud».
 
