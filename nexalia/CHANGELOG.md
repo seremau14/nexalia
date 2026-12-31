@@ -1,5 +1,8 @@
 # Novità
 
+## 1.38.4
+- Sezione Temperatura: esclusi anche i sensori di presenza e gli apparecchi con prese, relè, luci o tapparelle. Restano solo i sensori di temperatura e umidità.
+
 ## 1.38.3
 - Sezione Temperatura: mostra solo i veri sensori di temperatura e umidità delle stanze. Non compaiono più le temperature interne di elettrodomestici (frigo, forno, lavatrice…), sensori porta e finestra, termostati, caldaie e pompe di calore, né i sensori diagnostici.
 

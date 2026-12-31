@@ -145,9 +145,10 @@ function calcolaAccessori() {
     // sirene e centrali d'allarme: il loro sensore di temperatura è quella interna dell'apparecchio, non della stanza
     if (ids.some((x) => /^(siren|alarm_control_panel)\./.test(x)) || /siren|sirena/i.test(testo)) for (const x of ids) if (/^sensor\./.test(x)) TEMP_APP.add(x);
     // la temperatura della stanza viene solo dai sensori di temperatura: non da termostati, caldaie e pompe di calore,
-    // elettrodomestici o sensori porta/finestra (la loro è interna all'apparecchio)
+    // elettrodomestici, sensori porta/finestra o di presenza, prese e relè (la loro è interna all'apparecchio)
     const apparecchio = ids.some((x) => /^(climate|water_heater|humidifier|vacuum|fan)\./.test(x))
-      || ids.some((x) => /^binary_sensor\./.test(x) && ["door", "window", "opening", "garage_door"].includes(attr(x, "device_class")))
+      || ids.some((x) => /^binary_sensor\./.test(x) && ["door", "window", "opening", "garage_door", "motion", "occupancy", "presence"].includes(attr(x, "device_class")))
+      || ids.some((x) => /^(light|switch|cover|lock|camera|media_player|valve)\./.test(x))
       || /termostat|thermostat|caldaia|boiler|pompa di calore|heat ?pump|hi, ?comfort/i.test(testo)
       || APP_RE.test(testo + " " + ids.join(" ")) || APP_SOLO_RE.test(testo + " " + ids.join(" ")) || ids.some((x) => usateElettro.has(x));
     if (apparecchio) for (const x of ids) if (/^sensor\./.test(x)) TEMP_APP.add(x);
