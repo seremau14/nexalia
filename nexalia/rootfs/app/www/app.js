@@ -144,6 +144,13 @@ function calcolaAccessori() {
     TIPO_DISP[did] = tipo;
     // sirene e centrali d'allarme: il loro sensore di temperatura è quella interna dell'apparecchio, non della stanza
     if (ids.some((x) => /^(siren|alarm_control_panel)\./.test(x)) || /siren|sirena/i.test(testo)) for (const x of ids) if (/^sensor\./.test(x)) TEMP_APP.add(x);
+    // la temperatura della stanza viene solo dai sensori di temperatura: non da termostati, caldaie e pompe di calore,
+    // elettrodomestici o sensori porta/finestra (la loro è interna all'apparecchio)
+    const apparecchio = ids.some((x) => /^(climate|water_heater|humidifier|vacuum|fan)\./.test(x))
+      || ids.some((x) => /^binary_sensor\./.test(x) && ["door", "window", "opening", "garage_door"].includes(attr(x, "device_class")))
+      || /termostat|thermostat|caldaia|boiler|pompa di calore|heat ?pump|hi, ?comfort/i.test(testo)
+      || APP_RE.test(testo + " " + ids.join(" ")) || APP_SOLO_RE.test(testo + " " + ids.join(" ")) || ids.some((x) => usateElettro.has(x));
+    if (apparecchio) for (const x of ids) if (/^sensor\./.test(x)) TEMP_APP.add(x);
     if (tipo) for (const x of ids) if (/^(light|switch|binary_sensor|button)\./.test(x)) out.set(x, tipo);
     // relè (es. Sonoff ZBMINI): il loro sensore "apertura" è l'ingresso del pulsante, non una porta o finestra
     if (ids.some((x) => /^(switch|light)\./.test(x) && !cat[x])) for (const x of ids) if (/^binary_sensor\./.test(x) && attr(x, "device_class") === "opening") INGRESSI_RELE.add(x);
@@ -162,7 +169,7 @@ const ingressoRele = (id) => { if (!ACCESSORI) calcolaAccessori(); return INGRES
 const eElettro = (id) => { if (!ACCESSORI) calcolaAccessori(); return ELETTRO.has(id); };
 // clima della casa: termostati e condizionatori, non frigo e congelatori
 const climaCasa = (id) => dom(id) === "climate" && !eElettro(id);
-const tempApparecchio = (id) => { if (!ACCESSORI) calcolaAccessori(); return TEMP_APP.has(id) || /siren|sirena/i.test(id + " " + nomeE(id)); };
+const tempApparecchio = (id) => { if (!ACCESSORI) calcolaAccessori(); const e = S.entita.find((x) => x.id === id); return TEMP_APP.has(id) || !!(e && e.categoria) || /siren|sirena/i.test(id + " " + nomeE(id)); };
 const accessorio = (id) => { const f = forzato(id); if (f) return ["multimedia", "telecamere"].includes(f); if (!ACCESSORI) calcolaAccessori(); return ACCESSORI.has(id); };
 const gruppoAccessorio = (id) => { const f = forzato(id); if (f) return { multimedia: "Multimedia", telecamere: "Telecamere" }[f]; if (!ACCESSORI) calcolaAccessori(); return ACCESSORI.get(id); };
 const eLuce = (id) => { const f = forzato(id); if (f) return f === "luci" && ["light", "switch", "input_boolean"].includes(dom(id)); return dom(id) === "light" && !accessorio(id); };

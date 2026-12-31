@@ -1,5 +1,8 @@
 # Novità
 
+## 1.38.3
+- Sezione Temperatura: mostra solo i veri sensori di temperatura e umidità delle stanze. Non compaiono più le temperature interne di elettrodomestici (frigo, forno, lavatrice…), sensori porta e finestra, termostati, caldaie e pompe di calore, né i sensori diagnostici.
+
 ## 1.38.2
 - Tolte le funzioni sperimentali della 1.37.0.
 
