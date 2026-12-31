@@ -1,5 +1,8 @@
 # Novità
 
+## 1.38.5
+- Avviso del vento: riguarda solo le vere tende da sole. Tapparelle, persiane, serrande e veneziane non sono più considerate tende, anche se l'integrazione le classifica come "shade", e le entità nascoste vengono ignorate.
+
 ## 1.38.4
 - Sezione Temperatura: esclusi anche i sensori di presenza e gli apparecchi con prese, relè, luci o tapparelle. Restano solo i sensori di temperatura e umidità.
 

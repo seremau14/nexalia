@@ -8,7 +8,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
-const VERSIONE = "1.38.4";
+const VERSIONE = "1.38.5";
 const PORTA = Number(process.env.PORTA || 8099);
 const DATI = process.env.NEXALIA_DATI || "/data";
 const WWW = path.join(__dirname, "www");
@@ -1073,7 +1073,14 @@ function controllaMeteoCasa() {
   if (bagnato && fin.length) chiedi({ chiave: "meteo_finestre", icona: "finestra", titolo: `${bagnato.fonte === "Meteoalarm" ? "Allerta meteo" : bagnato.titolo} in arrivo e ${fin.length === 1 ? "la " + nome(fin[0].entity_id).toLowerCase() + " è aperta" : fin.length + " finestre sono aperte"}`, testo: bagnato.testo, azioni: [{ etichetta: "Vedi le finestre", tipo: "vai", vai: "sicurezza" }] });
   else chiudiRichiesta("meteo_finestre");
   const vento = allerteMeteo.find((a) => (a.tipo === "vento" || /vento|wind/i.test(a.tipo)) && a.livello >= 2);
-  const tende = Object.values(ha.stati).filter((x) => x.entity_id.startsWith("cover.") && ["awning", "shade"].includes(x.attributes.device_class) && ["open", "opening"].includes(x.state));
+  // solo le vere tende da sole: non tapparelle, persiane o veneziane (anche se l'integrazione le chiama "shade"), né le entità nascoste
+  const tende = Object.values(ha.stati).filter((x) => {
+    if (!x.entity_id.startsWith("cover.") || !["open", "opening"].includes(x.state)) return false;
+    const e = ha.entita.find((y) => y.id === x.entity_id); if (e && e.nascosta) return false;
+    const n = nome(x.entity_id) + " " + x.entity_id;
+    if (/tapparel|persian|serrand|shutter|roller|scuri|venezian|blind/i.test(n)) return false;
+    return x.attributes.device_class === "awning" || (x.attributes.device_class === "shade" && /tend|awning|sole|pergol/i.test(n));
+  });
   if (vento && tende.length) chiedi({ chiave: "meteo_tende", icona: "tapparelle", titolo: "Vento forte in arrivo: le tende da sole sono aperte", testo: vento.testo + ". Vuoi che le chiuda?", azioni: tende.slice(0, 3).map((x) => ({ etichetta: "Chiudi " + nome(x.entity_id).toLowerCase(), tipo: "servizio", dominio: "cover", servizio: "close_cover", dati: { entity_id: x.entity_id } })) });
   else chiudiRichiesta("meteo_tende");
 }
